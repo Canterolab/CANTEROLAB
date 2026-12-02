@@ -1,6 +1,6 @@
 <!-- ═══════════════════ BANNER ═══════════════════ -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&amp;color=0:0D1117,50:003D66,100:00A0FF&amp;height=180&amp;section=header&amp;text=Canterolab&amp;fontSize=52&amp;fontColor=FFFFFF&amp;animation=fadeIn&amp;fontAlignY=35&amp;desc=Dados%20%2B%20IA%20%7C%20SQL%20Server%20%E2%80%A2%20Python%20%E2%80%A2%20LLM%20Apps&amp;descSize=18&amp;descAlignY=55" width="100%" alt="Canterolab — Dados + IA: SQL Server, Python e aplicações com LLMs" />
+  <img src="./public/readme/banner.svg" width="100%" alt="Canterolab — Dados + IA: SQL Server, Python e LLM Apps, com o Edgar, mascote em pixel art" />
 </p>
 
 <p align="center">
