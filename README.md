@@ -26,7 +26,7 @@ SELECT
     'Retail ERP (Linx Sistemas)'            AS [Domain],
     'AI-powered apps: LLMs, agents, RAG'    AS [Current_Focus],
     'LLM APIs, MCP, Python, C# / .NET'      AS [Currently_Learning],
-    'DP-900 & DP-300'                       AS [Next_Certifications];
+    'AI-901, DP-800, DP-900, DP-300'        AS [Next_Certifications];
 ```
 
 **Canterolab** é meu espaço para compartilhar estudos, projetos e experimentos com dados, automação e **desenvolvimento com IA**.
@@ -70,7 +70,7 @@ Hoje meu foco é unir essa base de dados com **IA**: construir aplicações, age
 <img src="./public/readme/h-missoes.svg" width="100%" alt="Missões" />
 
 <p align="center">
-  <img src="./public/readme/missoes.svg" width="100%" alt="Missão principal: profissional de IA em dados, em andamento. Próximas missões: certificações DP-900 e DP-300." />
+  <img src="./public/readme/missoes.svg" width="100%" alt="Missão principal: profissional de IA em dados, em andamento. Próximas certificações — trilha IA: AI-901 (Azure AI Fundamentals) e DP-800 (SQL AI Developer Associate); trilha dados: DP-900 e DP-300." />
 </p>
 
 <!-- ═══════════════════ FOOTER ═══════════════════ -->
