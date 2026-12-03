@@ -1,9 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="380" viewBox="0 0 900 380" role="img" aria-label="Diagrama: Alef usa Claude Code, ChatGPT/Codex e Zork, cada um num papel, para trabalho, estudos e projetos">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="380" viewBox="0 0 900 380" role="img" aria-label="Diagrama animado: Alef usa Claude Code, ChatGPT/Codex e Zork, cada um num papel, para trabalho, estudos e projetos">
+  <style>
+    /* Animação sutil: dados fluindo, nós pulsando, bordas "trabalhando".
+       Tudo em CSS para respeitar prefers-reduced-motion. */
+    .flow { offset-rotate: 0deg; animation: flow 2.6s linear infinite; }
+    .flow-a { offset-path: path('M330 148 L240 196'); }
+    .flow-b { offset-path: path('M450 148 L450 196'); }
+    .flow-c { offset-path: path('M570 148 L660 196'); }
+    .flow-d { offset-path: path('M240 272 L330 306'); }
+    .flow-e { offset-path: path('M450 272 L450 306'); }
+    .flow-f { offset-path: path('M660 272 L570 306'); }
+    .flow-d2 { animation-delay: -1.3s; }
+    @keyframes flow {
+      0% { offset-distance: 0%; opacity: 0; }
+      12% { opacity: 1; }
+      88% { opacity: 1; }
+      100% { offset-distance: 100%; opacity: 0; }
+    }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-in-out infinite; }
+    .pulse-b { animation-delay: -0.66s; }
+    .pulse-c { animation-delay: -1.33s; }
+    @keyframes pulse {
+      0%, 100% { opacity: .35; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.6); }
+    }
+    .blink { animation: blink 1.5s ease-in-out infinite; }
+    .blink-2 { animation-delay: -.5s; }
+    .blink-3 { animation-delay: -1s; }
+    @keyframes blink {
+      0%, 100% { opacity: .25; }
+      50% { opacity: 1; }
+    }
+    .march { animation: march 1.8s linear infinite; }
+    @keyframes march {
+      to { stroke-dashoffset: -24; }
+    }
+    .glow { animation: glow 2.6s ease-in-out infinite; }
+    @keyframes glow {
+      0%, 100% { opacity: .08; }
+      50% { opacity: .3; }
+    }
+    .halo { animation: halo 3s ease-in-out infinite; }
+    @keyframes halo {
+      0%, 100% { opacity: .15; }
+      50% { opacity: .55; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fx { display: none; }
+    }
+  </style>
   <rect x="2" y="2" width="896" height="376" rx="16" fill="#F8FAFC" stroke="#E2E8F0"/>
   <text x="450" y="42" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#0F172A">Alef — do SQL ao insight</text>
   <text x="450" y="66" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#475569">Três IAs, cada uma num papel — e o contexto sempre vem dele</text>
 
   <!-- Alef -->
+  <rect class="fx halo" x="354" y="86" width="192" height="68" rx="16" fill="none" stroke="#38BDF8" stroke-width="2"/>
   <rect x="360" y="92" width="180" height="56" rx="12" fill="#0F172A"/>
   <text x="450" y="116" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Alef</text>
   <text x="450" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#CBD5E1">contexto · decisão · revisão</text>
@@ -13,29 +63,62 @@
   <line x1="450" y1="148" x2="450" y2="196" stroke="#94A3B8" stroke-width="2"/>
   <line x1="570" y1="148" x2="660" y2="196" stroke="#94A3B8" stroke-width="2"/>
 
+  <!-- dados fluindo: Alef -> IAs -->
+  <circle class="fx flow flow-a" r="4" fill="#D97757"/>
+  <circle class="fx flow flow-a flow-d2" r="4" fill="#D97757"/>
+  <circle class="fx flow flow-b" r="4" fill="#16A34A"/>
+  <circle class="fx flow flow-b flow-d2" r="4" fill="#16A34A"/>
+  <circle class="fx flow flow-c" r="4" fill="#38BDF8"/>
+  <circle class="fx flow flow-c flow-d2" r="4" fill="#38BDF8"/>
+
   <!-- Claude Code -->
   <rect x="120" y="196" width="240" height="76" rx="12" fill="#FFF7ED" stroke="#D97757" stroke-width="2"/>
+  <rect class="fx march" x="120" y="196" width="240" height="76" rx="12" fill="none" stroke="#D97757" stroke-width="2" stroke-dasharray="4 8" opacity=".45"/>
   <text x="240" y="224" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#9A3412">Claude Code</text>
   <text x="240" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#475569">depura o que quebra · código</text>
   <text x="240" y="263" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#475569">Zenvik · Atlas · estudos</text>
+  <circle class="fx pulse" cx="348" cy="210" r="5" fill="#D97757"/>
+  <circle class="fx blink" cx="326" cy="262" r="2.5" fill="#D97757"/>
+  <circle class="fx blink blink-2" cx="334" cy="262" r="2.5" fill="#D97757"/>
+  <circle class="fx blink blink-3" cx="342" cy="262" r="2.5" fill="#D97757"/>
 
   <!-- ChatGPT / Codex -->
   <rect x="330" y="196" width="240" height="76" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/>
+  <rect class="fx march" x="330" y="196" width="240" height="76" rx="12" fill="none" stroke="#16A34A" stroke-width="2" stroke-dasharray="4 8" opacity=".45"/>
   <text x="450" y="224" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#166534">ChatGPT / Codex</text>
   <text x="450" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#475569">organiza e executa · projetos</text>
   <text x="450" y="263" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#475569">AVA · dados · Órbita</text>
+  <circle class="fx pulse pulse-b" cx="558" cy="210" r="5" fill="#16A34A"/>
+  <circle class="fx blink" cx="536" cy="262" r="2.5" fill="#16A34A"/>
+  <circle class="fx blink blink-2" cx="544" cy="262" r="2.5" fill="#16A34A"/>
+  <circle class="fx blink blink-3" cx="552" cy="262" r="2.5" fill="#16A34A"/>
 
   <!-- Zork -->
   <rect x="540" y="196" width="240" height="76" rx="12" fill="#EFF6FF" stroke="#38BDF8" stroke-width="2"/>
+  <rect class="fx march" x="540" y="196" width="240" height="76" rx="12" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 8" opacity=".45"/>
   <text x="660" y="224" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#075985">Zork</text>
   <text x="660" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#475569">continuidade · publica</text>
   <text x="660" y="263" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#475569">CanteroLab · memória · PRs</text>
+  <circle class="fx pulse pulse-c" cx="768" cy="210" r="5" fill="#38BDF8"/>
+  <circle class="fx blink" cx="746" cy="262" r="2.5" fill="#38BDF8"/>
+  <circle class="fx blink blink-2" cx="754" cy="262" r="2.5" fill="#38BDF8"/>
+  <circle class="fx blink blink-3" cx="762" cy="262" r="2.5" fill="#38BDF8"/>
 
   <!-- arrows to outcome -->
   <line x1="240" y1="272" x2="330" y2="306" stroke="#94A3B8" stroke-width="2"/>
   <line x1="450" y1="272" x2="450" y2="306" stroke="#94A3B8" stroke-width="2"/>
   <line x1="660" y1="272" x2="570" y2="306" stroke="#94A3B8" stroke-width="2"/>
 
+  <!-- dados fluindo: IAs -> resultado -->
+  <circle class="fx flow flow-d" r="4" fill="#D97757"/>
+  <circle class="fx flow flow-d flow-d2" r="4" fill="#D97757"/>
+  <circle class="fx flow flow-e" r="4" fill="#16A34A"/>
+  <circle class="fx flow flow-e flow-d2" r="4" fill="#16A34A"/>
+  <circle class="fx flow flow-f" r="4" fill="#38BDF8"/>
+  <circle class="fx flow flow-f flow-d2" r="4" fill="#38BDF8"/>
+
   <rect x="240" y="306" width="420" height="48" rx="12" fill="#38BDF8"/>
+  <rect class="fx glow" x="240" y="306" width="420" height="48" rx="12" fill="#FFFFFF"/>
   <text x="450" y="336" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">Trabalho · estudos · projetos — no ar</text>
+  <circle class="fx pulse" cx="640" cy="330" r="5" fill="#FFFFFF"/>
 </svg>
