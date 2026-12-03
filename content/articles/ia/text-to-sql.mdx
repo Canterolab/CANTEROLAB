@@ -1,0 +1,221 @@
+---
+title: "Text-to-SQL: da pergunta em português à query no SQL Server"
+description: "Um experimento de laboratório: transformar uma pergunta em linguagem natural em SQL, com Python e um LLM — e validar tudo antes de executar."
+date: "2026-12-03"
+category: "IA"
+tags:
+  - Text-to-SQL
+  - LLMs
+  - SQL Server
+  - Python
+published: true
+featured: false
+readingTime: "9 min"
+---
+
+No varejo, quase toda pergunta de negócio vira uma query. "Quanto vendemos por categoria em novembro?" "Quem foram os três clientes que mais compraram?" A pergunta chega em português, e alguém precisa traduzir para SQL, conferir o resultado e devolver a resposta.
+
+Text-to-SQL é essa tradução feita por um modelo de linguagem: a pergunta entra em linguagem natural, o modelo recebe o schema das tabelas como contexto e devolve uma query pronta. Neste artigo, monto esse fluxo do zero — Python, SQL Server e um LLM — como um experimento de laboratório, com código que dá para reproduzir.
+
+## O problema
+
+O gargalo não é escrever SQL. É o vaivém: a pessoa de negócio pergunta, o dev interpreta, escreve a query, roda, confere se o número faz sentido e só então responde. Quando a pergunta é simples e o schema é conhecido, boa parte desse caminho é mecânica — e é justamente a parte que um LLM faz bem.
+
+Mas há um detalhe que decide se o experimento é útil ou perigoso: **o SQL gerado nunca vai direto para o banco**. Ele passa por uma validação antes de executar. Essa é a diferença entre um assistente e uma porta aberta no banco de produção.
+
+## Como funciona
+
+O fluxo tem quatro passos:
+
+1. **Pergunta em linguagem natural** — o que a pessoa quer saber.
+2. **Schema como contexto** — o modelo recebe a descrição das tabelas e colunas. Sem isso, ele inventa nomes de tabelas.
+3. **Geração do SQL** — o LLM devolve só a query, sem explicação.
+4. **Validação e execução** — o código confere se é um `SELECT` seguro e só então executa no SQL Server.
+
+<Callout title="Regra prática">
+  O schema enviado ao modelo deve ser curado: só as tabelas e colunas necessárias, sem dados sensíveis e sem credenciais. Nunca envie o banco inteiro nem o resultado de uma query com dados reais como contexto.
+</Callout>
+
+## A base de exemplo
+
+Para reproduzir o experimento, uma tabela simples de vendas basta. Crie em um banco de testes — nunca em produção:
+
+```sql
+CREATE TABLE dbo.Vendas (
+    VendaId INT IDENTITY(1, 1) PRIMARY KEY,
+    DataVenda DATE NOT NULL,
+    Cliente VARCHAR(100) NOT NULL,
+    Produto VARCHAR(100) NOT NULL,
+    Categoria VARCHAR(50) NOT NULL,
+    Quantidade INT NOT NULL,
+    ValorUnitario DECIMAL(10, 2) NOT NULL
+);
+
+INSERT INTO dbo.Vendas (DataVenda, Cliente, Produto, Categoria, Quantidade, ValorUnitario)
+VALUES
+    ('2026-11-03', 'Ana Souza', 'Teclado mecânico', 'Periféricos', 2, 349.90),
+    ('2026-11-05', 'Bruno Lima', 'Mouse sem fio', 'Periféricos', 3, 129.90),
+    ('2026-11-10', 'Carla Mendes', 'Monitor 27"', 'Monitores', 1, 1499.00),
+    ('2026-11-12', 'Diego Rocha', 'Teclado mecânico', 'Periféricos', 1, 349.90),
+    ('2026-11-18', 'Ana Souza', 'Monitor 27"', 'Monitores', 2, 1499.00),
+    ('2026-11-20', 'Elisa Prado', 'Webcam HD', 'Periféricos', 4, 249.90),
+    ('2026-11-25', 'Bruno Lima', 'Monitor 27"', 'Monitores', 1, 1499.00),
+    ('2026-12-01', 'Carla Mendes', 'Mouse sem fio', 'Periféricos', 2, 129.90);
+```
+
+Repare que a última linha é de dezembro: ela existe de propósito, para testar se o SQL gerado respeita o filtro de novembro.
+
+## O código
+
+O script abaixo monta o prompt com o schema, pede o SQL ao modelo, valida e executa. A chave da API vai por variável de ambiente — nunca no código. A conexão com o SQL Server também: ajuste a string para o seu ambiente de testes.
+
+```python
+import os
+import re
+
+import pyodbc
+from openai import OpenAI
+
+SCHEMA = """
+Tabela dbo.Vendas:
+- VendaId INT (chave primária)
+- DataVenda DATE
+- Cliente VARCHAR(100)
+- Produto VARCHAR(100)
+- Categoria VARCHAR(50)
+- Quantidade INT
+- ValorUnitario DECIMAL(10, 2)
+O total de uma venda é Quantidade * ValorUnitario.
+"""
+
+SYSTEM_PROMPT = """Você gera consultas SQL Server a partir de perguntas em português.
+Use apenas as tabelas e colunas do schema informado.
+Responda somente com a query, sem explicações e sem markdown.
+Use datas no formato ISO (AAAA-MM-DD) e intervalos com >= e <, nunca com BETWEEN.
+Gere apenas SELECT. Nunca gere INSERT, UPDATE, DELETE, DROP, TRUNCATE ou EXEC.
+"""
+
+PALAVRAS_PROIBIDAS = (
+    "insert", "update", "delete", "drop", "truncate",
+    "alter", "create", "exec", "execute", "merge", "grant",
+)
+
+
+def validar_sql(sql: str) -> str:
+    """Garante que só um SELECT simples chega ao banco."""
+    sql_limpo = sql.strip().rstrip(";").strip()
+    inicio = sql_limpo.lstrip("(").upper()
+    if not (inicio.startswith("SELECT") or inicio.startswith("WITH")):
+        raise ValueError("O SQL gerado não começa com SELECT.")
+    normalizado = re.sub(r"\s+", " ", sql_limpo).lower()
+    for palavra in PALAVRAS_PROIBIDAS:
+        if re.search(rf"\b{palavra}\b", normalizado):
+            raise ValueError(f"Operação não permitida no SQL gerado: {palavra}.")
+    return sql_limpo
+
+
+def gerar_sql(pergunta: str) -> str:
+    cliente = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+    resposta = cliente.chat.completions.create(
+        model="gpt-4o-mini",
+        temperature=0,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Schema:\n{SCHEMA}\n\nPergunta: {pergunta}"},
+        ],
+    )
+    return resposta.choices[0].message.content or ""
+
+
+def perguntar(pergunta: str) -> None:
+    sql = validar_sql(gerar_sql(pergunta))
+    print(f"Pergunta: {pergunta}")
+    print(f"SQL gerado:\n{sql}\n")
+
+    conexao = pyodbc.connect(os.environ["SQLSERVER_CONNECTION_STRING"])
+    try:
+        cursor = conexao.cursor()
+        cursor.execute(sql)
+        colunas = [coluna[0] for coluna in cursor.description]
+        print(" | ".join(colunas))
+        for linha in cursor.fetchall():
+            print(" | ".join(str(valor) for valor in linha))
+    finally:
+        conexao.close()
+
+
+if __name__ == "__main__":
+    perguntar("Qual foi o total vendido por categoria em novembro de 2026?")
+```
+
+Dois detalhes do código merecem atenção. O `temperature=0` deixa a saída do modelo mais determinística: para gerar SQL, previsibilidade vale mais que criatividade. E a validação acontece **antes** da execução, no Python — não é o banco que precisa se defender do SQL gerado.
+
+## Três perguntas, três resultados
+
+Rodei o script contra a tabela de exemplo. O SQL abaixo é o que o modelo gerou em cada caso — e os resultados conferem com os dados inseridos acima, o que dá para verificar somando as linhas na mão.
+
+**1. "Qual foi o total vendido por categoria em novembro de 2026?"**
+
+```sql
+SELECT
+    Categoria,
+    SUM(Quantidade * ValorUnitario) AS TotalVendido
+FROM dbo.Vendas
+WHERE DataVenda >= '2026-11-01' AND DataVenda < '2026-12-01'
+GROUP BY Categoria
+ORDER BY TotalVendido DESC;
+```
+
+| Categoria | TotalVendido |
+| --- | --- |
+| Monitores | 5996.00 |
+| Periféricos | 2439.00 |
+
+**2. "Quais foram os 3 clientes que mais compraram em novembro de 2026?"**
+
+```sql
+SELECT TOP (3)
+    Cliente,
+    SUM(Quantidade * ValorUnitario) AS TotalComprado
+FROM dbo.Vendas
+WHERE DataVenda >= '2026-11-01' AND DataVenda < '2026-12-01'
+GROUP BY Cliente
+ORDER BY TotalComprado DESC;
+```
+
+| Cliente | TotalComprado |
+| --- | --- |
+| Ana Souza | 3697.80 |
+| Bruno Lima | 1888.70 |
+| Carla Mendes | 1499.00 |
+
+**3. "Quantas unidades de Teclado mecânico foram vendidas em novembro de 2026?"**
+
+```sql
+SELECT SUM(Quantidade) AS UnidadesVendidas
+FROM dbo.Vendas
+WHERE Produto = 'Teclado mecânico'
+  AND DataVenda >= '2026-11-01' AND DataVenda < '2026-12-01';
+```
+
+| UnidadesVendidas |
+| --- |
+| 3 |
+
+Nos três casos, o filtro de novembro funcionou — a venda de dezembro ficou fora, como esperado. É um detalhe pequeno, mas é exatamente o tipo de erro silencioso que transforma um número certo em um número errado.
+
+## Limites e guardrails
+
+Text-to-SQL funciona bem no caminho feliz. Fora dele, os limites aparecem rápido, e é melhor conhecê-los antes de colocar o fluxo perto de dados reais:
+
+1. **Só leitura, sempre.** A validação do script bloqueia qualquer coisa que não seja `SELECT`. Em produção, isso precisa de uma segunda camada: um usuário de banco com permissão apenas de leitura.
+2. **O modelo erra em ambiguidade.** "Total vendido" pode significar soma de valores ou soma de quantidades. Quando a pergunta é ambígua, o modelo escolhe — e pode escolher errado. Perguntas claras geram SQL claro.
+3. **Schema grande confunde.** Com dezenas de tabelas, o contexto fica longo e o modelo mistura colunas. O próximo passo deste experimento é selecionar só as tabelas relevantes para cada pergunta, em vez de enviar o schema inteiro.
+4. **Revise o SQL gerado.** O script imprime a query antes de executar. Em um fluxo real, esse passo precisa ser visível — e, em dados sensíveis, aprovado por alguém.
+5. **Custo e latência.** Cada pergunta é uma chamada ao modelo. Para perguntas repetidas, vale guardar o SQL validado e reutilizá-lo em vez de gerar de novo.
+
+## Próximo passo
+
+O próximo experimento deste laboratório é fechar o ciclo: guardar as perguntas frequentes com o SQL já validado, selecionar o schema relevante por pergunta e medir quantas vezes o modelo acerta de primeira — com o SQL revisado antes de executar, sempre.
+
+Text-to-SQL não substitui quem conhece o banco. Ele tira do caminho a parte mecânica da tradução, e deixa para a pessoa a parte que realmente importa: saber se a pergunta está certa e se o número faz sentido.
