@@ -192,12 +192,13 @@ export default function Home() {
       <section className="sec wrap" aria-label="Acompanhe o Lab">
         <SectionHead title="Acompanhe o Lab" />
         <p>
-          Novos artigos, projetos e bastidores do laboratório. Quer conversar sobre dados,
-          automação ou um projeto? Me chama por aqui ou nas redes.
+          O Lab é um blog de estudos: artigos, anotações e experimentos sobre dados, cloud e
+          IA, para ler e consultar quando precisar. Comece por uma editoria acima ou explore
+          todos os artigos.
         </p>
         <p>
-          <Link className="cl-btn cl-btn--primary" href="/contato">
-            Vamos conversar?
+          <Link className="cl-btn cl-btn--primary" href="/artigos">
+            Ver todos os artigos
           </Link>{" "}
           {links.linkedin ? (
             <a
