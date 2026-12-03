@@ -9,11 +9,14 @@ import { siteConfig } from "@/config/site";
 import { ARTICLE_CATEGORIES } from "@/lib/article-schema";
 import { type Article, getAllArticles } from "@/lib/articles";
 
-function pickPopular(articles: Article[], exclude: string, limit: number) {
+function pickPopular(articles: Article[], exclude: Set<string>, limit: number) {
   const curated = maisLidos
     .map((href) => articles.find((article) => article.href === href))
-    .filter((article): article is Article => Boolean(article));
-  const pool = curated.length ? curated : articles.filter((a) => a.href !== exclude);
+    .filter((article): article is Article => Boolean(article))
+    .filter((article) => !exclude.has(article.href));
+  const pool = curated.length
+    ? curated
+    : articles.filter((a) => !exclude.has(a.href));
   return pool.slice(0, limit);
 }
 
@@ -34,14 +37,34 @@ export default function Home() {
   const articles = getAllArticles();
   const featured = articles.find((article) => article.featured) ?? articles[0];
   const latest = articles.filter((article) => article !== featured).slice(0, 6);
-  const popular = pickPopular(articles, featured?.href ?? "", 5);
+  // Um artigo aparece uma única vez na home: destaque, últimas e "mais lidos"
+  // nunca repetem o mesmo card. Com poucos artigos, as seções sem novidade
+  // somem ou viram resumo da editoria em vez de duplicar o card.
+  const shown = new Set(
+    [featured?.href, ...latest.map((article) => article.href)].filter(
+      (href): href is string => Boolean(href),
+    ),
+  );
+  const popular = pickPopular(articles, shown, 5);
+  const shownWithPopular = new Set([
+    ...shown,
+    ...popular.map((article) => article.href),
+  ]);
   const topics = topTopics(articles);
-  const editorias = ARTICLE_CATEGORIES.map((category) => ({
-    ...category,
-    articles: articles.filter((article) => article.categorySlug === category.slug),
-  }))
+  const editorias = ARTICLE_CATEGORIES.map((category) => {
+    const categoryArticles = articles.filter(
+      (article) => article.categorySlug === category.slug,
+    );
+    return {
+      ...category,
+      articles: categoryArticles,
+      unseen: categoryArticles.filter((article) => !shownWithPopular.has(article.href)),
+    };
+  })
     .filter((category) => category.articles.length > 0)
     .slice(0, 3);
+
+  const { links } = siteConfig;
 
   return (
     <>
@@ -121,25 +144,81 @@ export default function Home() {
         <section className="sec wrap" aria-label="Por editoria">
           <div className="grid-3">
             {editorias.map((editoria) => {
-              const [main, ...rest] = editoria.articles;
+              const [main, ...rest] = editoria.unseen;
               return (
                 <div className="edblock" key={editoria.slug}>
                   <SectionHead title={editoria.label} href={`/artigos/${editoria.slug}`} />
-                  <ArticleCard article={main} showDescription={false} />
-                  {rest.slice(0, 2).map((article) => (
-                    <ArticleCard
-                      key={article.href}
-                      article={article}
-                      variant="compact"
-                      showTag={false}
-                    />
-                  ))}
+                  {main ? (
+                    <>
+                      <ArticleCard article={main} showDescription={false} />
+                      {rest.slice(0, 2).map((article) => (
+                        <ArticleCard
+                          key={article.href}
+                          article={article}
+                          variant="compact"
+                          showTag={false}
+                        />
+                      ))}
+                    </>
+                  ) : (
+                    <p className="cl-empty">
+                      {editoria.articles.length === 1
+                        ? "1 artigo nesta editoria — já exibido acima."
+                        : `${editoria.articles.length} artigos nesta editoria — já exibidos acima.`}
+                    </p>
+                  )}
                 </div>
               );
             })}
           </div>
         </section>
       ) : null}
+
+      <section className="sec wrap" aria-label="Acompanhe o Lab">
+        <SectionHead title="Acompanhe o Lab" />
+        <p>
+          Novos artigos, projetos e bastidores do laboratório. Quer conversar sobre dados,
+          automação ou um projeto? Me chama por aqui ou nas redes.
+        </p>
+        <p>
+          <Link className="cl-btn cl-btn--primary" href="/contato">
+            Vamos conversar?
+          </Link>{" "}
+          {links.linkedin ? (
+            <a
+              className="cl-btn cl-btn--link"
+              href={links.linkedin}
+              target="_blank"
+              rel="noreferrer"
+            >
+              LinkedIn
+            </a>
+          ) : null}{" "}
+          {links.instagram ? (
+            <a
+              className="cl-btn cl-btn--link"
+              href={links.instagram}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Instagram
+            </a>
+          ) : null}{" "}
+          {links.github ? (
+            <a
+              className="cl-btn cl-btn--link"
+              href={links.github}
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+            </a>
+          ) : null}{" "}
+          <a className="cl-btn cl-btn--link" href={links.email}>
+            E-mail
+          </a>
+        </p>
+      </section>
 
       <section className="sec wrap" aria-label="Quem escreve">
         <div className="strip">

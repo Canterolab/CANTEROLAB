@@ -28,7 +28,8 @@ export const siteConfig = {
     linkedin:
       process.env.NEXT_PUBLIC_LINKEDIN_URL ||
       "https://www.linkedin.com/in/alef-cantero-5b9916158",
-    instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL || null,
+    instagram:
+      process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://instagram.com/alefcantero",
     email: `mailto:${process.env.NEXT_PUBLIC_EMAIL || "alefcantero_@hotmail.com"}`,
   },
   authorBio:

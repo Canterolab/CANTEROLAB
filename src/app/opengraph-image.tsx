@@ -35,20 +35,20 @@ export default function OpenGraphImage() {
                 d="M30.5 14.5a17.5 17.5 0 1 0 0 35"
                 stroke="#F4F7FA"
                 strokeLinecap="round"
-                strokeWidth="6.5"
+                strokeWidth="7.5"
               />
               <path
                 d="M38 14.5v30h15"
                 stroke="#F4F7FA"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth="6.5"
+                strokeWidth="7.5"
               />
               <path
                 d="M47 52.5h11"
-                stroke="#22D3EE"
+                stroke="#38BDF8"
                 strokeLinecap="round"
-                strokeWidth="4.5"
+                strokeWidth="5.5"
               />
             </svg>
             <span style={{ fontSize: 25, fontWeight: 700, letterSpacing: "0.11em" }}>

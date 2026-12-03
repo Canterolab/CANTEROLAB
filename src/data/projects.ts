@@ -40,14 +40,34 @@ export const projects: Project[] = [
   {
     slug: "zenvik",
     title: "Zenvik",
-    steps: [],
-    stack: [],
+    kind: "Dashboard de Suporte",
+    description:
+      "Dashboard em Flask que integra Excel, SQL Server e a API do TomTicket para acompanhar a operação de suporte.",
+    steps: [
+      {
+        label: "Abordagem",
+        text: "Dashboard em Flask que integra Excel, SQL Server e a API do TomTicket para acompanhar a operação de suporte.",
+      },
+    ],
+    status: "em-andamento",
+    stack: ["Python", "Flask", "SQL Server", "Excel"],
     image: "zenvik",
   },
   {
     slug: "orbitcx",
     title: "OrbitCX",
-    steps: [],
+    // TODO(Alef): completar com problema, abordagem e stack reais do OrbitCX.
+    // Não há descrição deste projeto no repositório hoje (só nome e capa);
+    // o texto abaixo é um placeholder genérico e não deve ir ao ar como fato.
+    description:
+      "Projeto do Lab em definição — problema, abordagem e stack ainda a confirmar.",
+    steps: [
+      {
+        label: "Abordagem",
+        text: "Projeto do Lab em definição — problema, abordagem e stack ainda a confirmar pelo Alef.",
+      },
+    ],
+    status: "planejado",
     stack: [],
     image: "orbitcx",
   },

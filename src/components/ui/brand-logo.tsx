@@ -18,21 +18,21 @@ export function BrandMark({ className }: { className?: string }) {
         d="M30.5 14.5a17.5 17.5 0 1 0 0 35"
         stroke="currentColor"
         strokeLinecap="round"
-        strokeWidth="6.5"
+        strokeWidth="7.5"
       />
       <path
         d="M38 14.5v30h15"
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        strokeWidth="6.5"
+        strokeWidth="7.5"
       />
       <path
         className="brand-logo-mark-accent"
         d="M47 52.5h11"
         stroke="currentColor"
         strokeLinecap="round"
-        strokeWidth="4.5"
+        strokeWidth="5.5"
       />
     </svg>
   );

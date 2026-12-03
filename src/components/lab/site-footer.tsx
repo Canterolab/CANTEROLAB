@@ -67,6 +67,13 @@ export function SiteFooter({ editorias }: { editorias: NavItem[] }) {
                 </a>
               </li>
             ) : null}
+            {links.instagram ? (
+              <li>
+                <a href={links.instagram} target="_blank" rel="noreferrer">
+                  Instagram
+                </a>
+              </li>
+            ) : null}
           </ul>
         </div>
       </div>
