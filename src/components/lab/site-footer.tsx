@@ -81,8 +81,8 @@ export function SiteFooter({ editorias }: { editorias: NavItem[] }) {
         <span className="cl-meta">
           © {year} {siteConfig.shortName} · {siteConfig.author}
         </span>
-        <Link className="cl-meta" href="/contato">
-          Aberto a trocas e colaborações → vamos conversar
+        <Link className="cl-meta" href="/artigos">
+          Blog de estudos · Ver todos os artigos →
         </Link>
       </div>
     </footer>
