@@ -7,7 +7,7 @@ import { createPageMetadata } from "@/lib/metadata";
 export const metadata = createPageMetadata({
   title: "Artigos",
   description:
-    "Registros técnicos sobre SQL Server, Azure, Python, C#, .NET e automação.",
+    "Registros técnicos sobre SQL Server, Azure, Python, IA e automação.",
   path: "/artigos",
 });
 

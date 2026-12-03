@@ -12,7 +12,7 @@ import { absoluteUrl } from "@/lib/seo";
 export const metadata = createPageMetadata({
   title: "Sobre Alef Cantero e o Lab",
   description:
-    "Quem escreve o CanteroLab: Tech Lead em ERP/PDV para varejo, com 8+ anos de SQL Server, estudando Azure SQL, Python e C#.",
+    "Quem escreve o CanteroLab: Tech Lead em ERP/PDV para varejo, com 8+ anos de SQL Server, estudando Azure SQL, Python e IA.",
   path: "/sobre",
 });
 
@@ -30,8 +30,8 @@ const areas = [
     text: "Automação de rotinas, ETL de planilhas e integrações com o banco.",
   },
   {
-    title: "C# / .NET",
-    text: "APIs com ASP.NET Core, Dapper e Entity Framework Core.",
+    title: "IA",
+    text: "LLMs, agentes, RAG e Text-to-SQL aplicados a dados reais.",
   },
 ];
 
@@ -52,7 +52,7 @@ export default function AboutPage() {
     image: absoluteUrl(siteConfig.authorPhoto),
     url: absoluteUrl("/sobre"),
     sameAs: [links.github, links.linkedin].filter(Boolean),
-    knowsAbout: ["SQL Server", "Azure SQL", "T-SQL", "Python", "C#", ".NET"],
+    knowsAbout: ["SQL Server", "Azure SQL", "T-SQL", "Python", "IA", "LLMs"],
   }).replace(/</g, "\\u003c");
 
   return (
@@ -162,15 +162,18 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="closing" aria-labelledby="conversar">
+        <section className="closing" aria-labelledby="continuar">
           <div>
-            <span className="cl-label">Aberto a trocas e colaborações</span>
-            <h2 id="conversar">Quer conversar sobre dados, automação ou um projeto?</h2>
-            <p>Respondo mensagens pelo formulário de contato, por e-mail e pelo LinkedIn.</p>
+            <span className="cl-label">Blog de estudos · Conhecimento</span>
+            <h2 id="continuar">Gostou do que leu? Continue explorando o Lab.</h2>
+            <p>
+              Os artigos, os projetos e os estudos ficam aqui no site. Para acompanhar o
+              autor, os canais são LinkedIn e GitHub.
+            </p>
           </div>
           <div className="links">
-            <Link className="cl-btn cl-btn--primary" href="/contato">
-              Vamos conversar?
+            <Link className="cl-btn cl-btn--primary" href="/artigos">
+              Ver todos os artigos
             </Link>
             {links.linkedin ? (
               <a className="cl-btn cl-btn--secondary" href={links.linkedin} target="_blank" rel="noreferrer">

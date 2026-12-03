@@ -6,7 +6,7 @@ const editoriaClass: Record<string, string> = {
   "sql-server": "ed-sqlserver",
   azure: "ed-azure",
   python: "ed-python",
-  csharp: "ed-csharp",
+  ia: "ed-ia",
   carreira: "ed-carreira",
 };
 

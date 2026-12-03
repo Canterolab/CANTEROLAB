@@ -11,7 +11,7 @@ export const siteConfig = {
   author: "Alef Cantero",
   title: "CanteroLab — Banco de dados, cloud e código, investigados a fundo",
   description:
-    "Um laboratório pessoal sobre SQL Server, banco de dados, Python, C#, .NET, automação e tudo o que aparece pelo caminho.",
+    "Um laboratório pessoal sobre SQL Server, banco de dados, Python, IA, automação e tudo o que aparece pelo caminho.",
   url: siteUrl,
   locale: "pt_BR",
   nav: [
@@ -28,11 +28,12 @@ export const siteConfig = {
     linkedin:
       process.env.NEXT_PUBLIC_LINKEDIN_URL ||
       "https://www.linkedin.com/in/alef-cantero-5b9916158",
-    instagram: process.env.NEXT_PUBLIC_INSTAGRAM_URL || null,
+    instagram:
+      process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://instagram.com/alefcantero",
     email: `mailto:${process.env.NEXT_PUBLIC_EMAIL || "alefcantero_@hotmail.com"}`,
   },
   authorBio:
     "Tech Lead em ERP/PDV para varejo, com 8+ anos de SQL Server. Escrevo aqui o que estudo e testo sobre dados, cloud e automação.",
-  authorStack: ["SQL Server", "Azure SQL", "T-SQL", "Python", "C# / .NET"],
+  authorStack: ["SQL Server", "Azure SQL", "T-SQL", "Python", "IA / LLMs"],
   authorPhoto: "/images/authors/alef-cantero.webp",
 } as const;

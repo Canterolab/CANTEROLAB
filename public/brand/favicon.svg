@@ -1,0 +1,24 @@
+<!-- CanteroLab — favicon, Conceito B melhorado, versão simplificada para 16px: só as linhas de dados e o nó de IA, sem satélites nem halo. Referenciado em src/app/layout.tsx via metadata.icons. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Símbolo CanteroLab</title>
+  <defs>
+    <linearGradient id="b2flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="0.55" stop-color="#818CF8"/>
+      <stop offset="1" stop-color="#E879F9"/>
+    </linearGradient>
+    <radialGradient id="b2node" cx="0.38" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#F5D0FE"/>
+      <stop offset="0.55" stop-color="#E879F9"/>
+      <stop offset="1" stop-color="#818CF8"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="#070A0F"/>
+  <g transform="translate(5,5) scale(0.84)">
+    <path d="M8 17 H22 C32 17 35 24 40 28.5" fill="none" stroke="url(#b2flow)" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M8 32 H40" fill="none" stroke="url(#b2flow)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M8 47 H22 C32 47 35 40 40 35.5" fill="none" stroke="url(#b2flow)" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="47" cy="32" r="9" fill="url(#b2node)"/>
+    <circle cx="47" cy="32" r="3.2" fill="#FFFFFF"/>
+  </g>
+</svg>

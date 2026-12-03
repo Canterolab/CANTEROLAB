@@ -5,7 +5,6 @@ import { themeScript } from "@/components/lab/theme-script";
 import { siteConfig } from "@/config/site";
 
 import "./globals.css";
-
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   applicationName: siteConfig.shortName,
@@ -20,13 +19,17 @@ export const metadata: Metadata = {
     "SQL Server",
     "banco de dados",
     "Python",
-    "C#",
-    ".NET",
+    "IA",
+    "LLMs",
     "automação",
     "desenvolvimento",
   ],
   alternates: {
     canonical: "/",
+  },
+  icons: {
+    icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }],
+    apple: "/brand/icon-192.png",
   },
   openGraph: {
     type: "website",

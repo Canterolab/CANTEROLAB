@@ -3,8 +3,9 @@
 import { type FormEvent, useState } from "react";
 
 /**
- * Formulário de contato. Enquanto o site não tem um serviço de envio,
- * ele monta a mensagem e abre o aplicativo de e-mail do visitante.
+ * Formulário de feedback sobre o conteúdo do blog. Enquanto o site não
+ * tem um serviço de envio, ele monta a mensagem e abre o aplicativo de
+ * e-mail do visitante.
  */
 export function ContactForm({ email }: { email: string }) {
   const [opened, setOpened] = useState(false);
@@ -14,15 +15,24 @@ export function ContactForm({ email }: { email: string }) {
     const data = new FormData(event.currentTarget);
     const nome = String(data.get("nome") ?? "").trim();
     const remetente = String(data.get("email") ?? "").trim();
-    const assunto = String(data.get("assunto") ?? "").trim() || "Vamos conversar?";
+    const tipo = String(data.get("tipo") ?? "Sugestão de tema").trim();
+    const artigo = String(data.get("artigo") ?? "").trim();
     const mensagem = String(data.get("mensagem") ?? "").trim();
-    const body = `${mensagem}\n\n— ${nome}${remetente ? ` (${remetente})` : ""}`;
+    const assunto = `${tipo} — CanteroLab`;
+    const body = [
+      artigo ? `Artigo ou tema: ${artigo}` : null,
+      mensagem,
+      "",
+      `— ${nome}${remetente ? ` (${remetente})` : ""}`,
+    ]
+      .filter((linha) => linha !== null)
+      .join("\n");
     window.location.href = `mailto:${email}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(body)}`;
     setOpened(true);
   };
 
   return (
-    <form className="c-form" aria-label="Formulário de contato" onSubmit={onSubmit}>
+    <form className="c-form" aria-label="Formulário de feedback sobre o conteúdo" onSubmit={onSubmit}>
       <div className="cl-field">
         <label htmlFor="nome">Nome</label>
         <input id="nome" name="nome" autoComplete="name" required placeholder="Como posso te chamar?" />
@@ -35,15 +45,24 @@ export function ContactForm({ email }: { email: string }) {
           type="email"
           autoComplete="email"
           required
-          placeholder="voce@empresa.com"
+          placeholder="voce@exemplo.com"
         />
       </div>
-      <div className="cl-field full">
-        <label htmlFor="assunto">Assunto</label>
+      <div className="cl-field">
+        <label htmlFor="tipo">Tipo de feedback</label>
+        <select id="tipo" name="tipo" defaultValue="Sugestão de tema">
+          <option>Sugestão de tema</option>
+          <option>Correção ou erro num artigo</option>
+          <option>Comentário sobre um estudo</option>
+          <option>Outro — sobre o conteúdo</option>
+        </select>
+      </div>
+      <div className="cl-field">
+        <label htmlFor="artigo">Artigo ou tema (opcional)</label>
         <input
-          id="assunto"
-          name="assunto"
-          placeholder="Ex.: performance em SQL Server, automação, um projeto"
+          id="artigo"
+          name="artigo"
+          placeholder="Ex.: Investigando uma query que estava consumindo CPU"
         />
       </div>
       <div className="cl-field full">
@@ -52,17 +71,17 @@ export function ContactForm({ email }: { email: string }) {
           id="mensagem"
           name="mensagem"
           required
-          placeholder="Conte o contexto: o que você está tentando resolver?"
+          placeholder="Diga qual artigo ou tema, o que você percebeu e, se for uma correção, onde está o trecho."
         />
       </div>
       <div className="send">
         <span className="cl-meta" aria-live="polite">
           {opened
             ? "Abrimos seu aplicativo de e-mail com a mensagem pronta."
-            : "Sem lista de e-mails. Só a resposta."}
+            : "Sem lista de e-mails. Só a resposta sobre o conteúdo."}
         </span>
         <button className="cl-btn cl-btn--primary" type="submit">
-          Enviar mensagem
+          Enviar feedback
         </button>
       </div>
     </form>
