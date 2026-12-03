@@ -4,9 +4,9 @@ import { siteConfig } from "@/config/site";
 import { createPageMetadata } from "@/lib/metadata";
 
 export const metadata = createPageMetadata({
-  title: "Contato",
+  title: "Fale sobre o conteúdo",
   description:
-    "Quer trocar uma ideia sobre dados, automação ou um projeto? Fale com Alef Cantero.",
+    "Sugira um tema de artigo, aponte um erro ou uma correção, ou comente um estudo do CanteroLab.",
   path: "/contato",
 });
 
@@ -19,12 +19,14 @@ export default function ContactPage() {
       <div className="wrap">
         <section className="c-grid" aria-labelledby="contato-titulo">
           <div>
-            <span className="cl-label cl-label--accent cl-rise">{"// Contato"}</span>
+            <span className="cl-label cl-label--accent cl-rise">{"// Feedback"}</span>
             <h1 id="contato-titulo" className="cl-rise d1">
-              Vamos <span className="grad-text">conversar?</span>
+              Fale sobre o <span className="grad-text">conteúdo</span>
             </h1>
             <p className="a-lede cl-rise d2" style={{ margin: 0 }}>
-              Quer trocar uma ideia sobre dados, automação ou um projeto? Me chama.
+              Este é o canal de feedback do blog: sugira um tema de artigo,
+              aponte um erro ou uma correção, ou comente um estudo. As
+              mensagens vão direto para o Alef — sem lista de e-mails.
             </p>
             <div className="c-alt">
               <a href={links.email}>
