@@ -1,8 +1,8 @@
-<!-- CanteroLab — símbolo (monograma CL + cursor "_"). O fundo escuro garante contraste em qualquer fundo; o traço mais grosso mantém a leitura em tamanho pequeno. -->
+<!-- CanteroLab — símbolo (monograma CL + cursor "_"). v2: traços 8/6, C e L com mais respiro para leitura em 16px, cursor alinhado sob o pé do L. O fundo escuro garante contraste em qualquer fundo. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
   <title id="title">Símbolo CanteroLab</title>
   <rect width="64" height="64" rx="12" fill="#070A0F"/>
-  <path d="M30.5 14.5a17.5 17.5 0 1 0 0 35" fill="none" stroke="#F4F7FA" stroke-width="7.5" stroke-linecap="round"/>
-  <path d="M38 14.5v30h15" fill="none" stroke="#F4F7FA" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M47 52.5h11" fill="none" stroke="#38BDF8" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M30.5 14.5a17.5 17.5 0 1 0 0 35" fill="none" stroke="#F4F7FA" stroke-width="8" stroke-linecap="round"/>
+  <path d="M40 14.5v28h13" fill="none" stroke="#F4F7FA" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41 52h12" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round"/>
 </svg>

@@ -35,23 +35,23 @@ export default function OpenGraphImage() {
                 d="M30.5 14.5a17.5 17.5 0 1 0 0 35"
                 stroke="#F4F7FA"
                 strokeLinecap="round"
-                strokeWidth="7.5"
+                strokeWidth="8"
               />
               <path
-                d="M38 14.5v30h15"
+                d="M40 14.5v28h13"
                 stroke="#F4F7FA"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth="7.5"
+                strokeWidth="8"
               />
               <path
-                d="M47 52.5h11"
+                d="M41 52h12"
                 stroke="#38BDF8"
                 strokeLinecap="round"
-                strokeWidth="5.5"
+                strokeWidth="6"
               />
             </svg>
-            <span style={{ fontSize: 25, fontWeight: 700, letterSpacing: "0.11em" }}>
+            <span style={{ fontSize: 25, fontWeight: 700, letterSpacing: "0.08em" }}>
               CANTEROLAB
             </span>
           </div>
