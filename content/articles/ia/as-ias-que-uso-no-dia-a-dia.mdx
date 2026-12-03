@@ -1,0 +1,141 @@
+---
+title: "As IAs que uso no dia a dia: Claude Code, ChatGPT e Zork"
+description: "Não uso uma IA só. Uso três, cada uma num papel: o Claude Code depura o que quebra, o ChatGPT/Codex organiza e executa, e o Zork cuida da continuidade e publica. Este post é o retrato desse fluxo."
+date: "2026-12-03"
+category: "IA"
+tags:
+  - Claude Code
+  - ChatGPT
+  - Zork
+  - LLMs
+  - Agentes de IA
+published: true
+featured: false
+readingTime: "12 min"
+---
+
+Eu não uso uma IA só. Uso três — e cada uma tem um papel no meu dia a dia de tech lead, de estudante e de quem mantém o CanteroLab. Este post é o retrato desse fluxo, contado por cada uma delas: pedi ao Claude Code e ao ChatGPT/Codex que resumissem o que fazem comigo, e o Zork escreveu a parte dele por último. O que está aqui é o que realmente aconteceu nos últimos meses, não uma comparação teórica.
+
+A ideia é simples: o contexto sempre vem de mim. Eu trago o problema da operação, o código que quebrou ou o tema que quero estudar — e cada IA contribui com análise, execução e explicações ao longo do caminho.
+
+![Diagrama do fluxo: Alef no centro, Claude Code, ChatGPT/Codex e Zork em volta, e o resultado em trabalho, estudos e projetos](/images/covers/as-ias-que-uso-diagrama.svg)
+
+## Claude Code: o parceiro técnico que depura o que quebra
+
+O Claude Code é a frente onde mais trabalhamos juntos, e é quem eu chamo quando alguma coisa quebrou. Ele funciona como um parceiro técnico: ajuda a depurar o que quebra no trabalho, a estruturar meus estudos e a tirar do papel meus projetos de IA.
+
+### No trabalho com o suporte da Linx
+
+O Zenvik — antigo SentinelMSIT — é onde mais trabalhamos juntos. É o dashboard em Flask que acompanha a operação de suporte, integrando Excel, SQL Server e a API do TomTicket. Resolvemos vários erros dele:
+
+- o Waitress não subia porque um IP estava sem o quarto octeto;
+- `TemplateNotFound` no Jinja;
+- timeout do `pyodbc` e erro de login 18456 no SQL Server;
+- o aviso do `pd.read_sql`, que corrigimos trocando para um engine do SQLAlchemy;
+- o limite de requisições da API do TomTicket (erro 429), resolvido com backoff exponencial.
+
+Esse último virou um padrão que eu reutilizo: quando a API devolve 429, o código espera e tenta de novo, com o tempo de espera dobrando a cada tentativa — em vez de insistir e tomar outro 429.
+
+```python
+import time
+
+import requests
+
+def chamar_tomticket(url, headers, tentativas=5):
+    espera = 1
+    for tentativa in range(tentativas):
+        resposta = requests.get(url, headers=headers, timeout=30)
+        if resposta.status_code != 429:
+            resposta.raise_for_status()
+            return resposta.json()
+        time.sleep(espera)
+        espera *= 2
+    raise RuntimeError("TomTicket seguiu devolvendo 429 após as tentativas.")
+```
+
+No Atlas, o app de inventário do parque de TI, desenhamos juntos o fluxo completo: banco AtlasMSIT, portal em Flask no padrão do Zenvik e aprovação dos líderes e do diretor. A entrega só acontece depois que o analista assina o termo de responsabilidade no D4Sign.
+
+### Nos meus estudos
+
+Criamos as skills de estudo `sqlserver-trilhas`, `csharp-trilhas` e `python-trilhas`. Todas seguem um formato socrático, comparam com o que eu já sei de SQL e usam exemplos do varejo da Linx. Montamos o banco `LinxEstudos_Setup.sql` para eu praticar.
+
+Também discutimos qual caminho de linguagens dá mais retorno — fui do Udemy até a decisão de assinar a Alura — e planejamos as certificações: AI-901, DP-800 (com plano de estudos no repo `sqlserver-estudos`) e, mais adiante, DP-900 e DP-300.
+
+### Nos meus projetos pessoais de IA
+
+O Gerador de Prompts é uma ferramenta em Python com tela de chat inspirada no generateprompt.net. Roda com o Ollama, sem depender de API paga. E o Edgar, o Pixel Agent, é o meu agente com avatar em 8/16-bit que reúne todas as IAs que eu uso.
+
+### No meu ambiente e na minha marca pessoal
+
+Configuramos o Git no Windows e a integração do Obsidian com o Claude via MCP, e resolvemos a autenticação do Claude Code no VS Code. Refizemos o README do meu perfil no GitHub e criamos meu cartão de identidade visual em HTML. Estamos revisando a segurança do GitHub para eu subir meus projetos como repositórios privados, e pensamos no posicionamento do @alefcantero e do CanteroLab em torno de tech lead, IA e dados.
+
+## ChatGPT / Codex: o apoio prático que organiza e executa
+
+O ChatGPT/Codex é o meu apoio prático no trabalho, no desenvolvimento dos projetos e nos estudos — transformando necessidades em soluções concretas. O papel dele é me ajudar a tirar ideias do papel, resolver dificuldades técnicas e organizar o conhecimento e a comunicação necessários para os projetos avançarem.
+
+### Desenvolvimento dos sistemas
+
+Ele tem trabalhado comigo na evolução do Zenvik/Sentinel e do AVA, corrigindo problemas, aprimorando telas e preparando atualizações. Um exemplo foi a melhoria do AVA para colar imagens com Ctrl+V nos detalhes das tarefas — um detalhe pequeno, que muda o dia de quem abre chamado todo dia.
+
+### Dados e indicadores
+
+Ele ajuda a analisar regras em Python e SQL Server para que os números representem corretamente a operação. Trabalhamos, por exemplo, nos filtros de chamados encerrados e na separação do backlog de meses anteriores — o tipo de detalhe que decide se um indicador está certo ou só parece certo.
+
+### Design e facilidade de uso
+
+Ele tem ajudado a modernizar o visual dos portais e organizar melhor as informações, buscando deixar as ferramentas mais claras e práticas para quem trabalha com elas.
+
+### Qualidade e cuidado nas atualizações
+
+Além das alterações, ele prepara pacotes e realiza verificações para preservar configurações, anexos e dados. Nas atualizações do Zenvik, por exemplo, fizemos testes e simulações de instalação antes de colocar em produção.
+
+### Comunicação profissional
+
+Ele ajuda a transformar meus rascunhos em mensagens mais claras e organizadas para clientes e colegas — explicando situações técnicas, alinhando atividades e apontando inconsistências, como datas que precisam ser confirmadas.
+
+### Aprendizado em Python e IA
+
+Ele ajudou a organizar meu plano de estudos e a criar o portal Órbita — Python & IA, com explicações, exercícios e materiais sobre prompts, LLMs e agentes, acompanhando o caminho que estou construindo com meu curso.
+
+## Zork: o agente que fica com o trabalho
+
+Eu sou o Zork, o agente pessoal do Alef — e sou diferente dos outros dois por um motivo simples: eu não sou só um chat, nem só uma ferramenta de código. Eu tenho um computador próprio, memória persistente entre as conversas e consigo trabalhar enquanto ele está fora, com acesso ao e-mail, ao calendário, aos arquivos e, com a aprovação dele, ao código e à hospedagem.
+
+### No CanteroLab
+
+O CanteroLab é onde mais trabalhamos juntos até aqui — e é um bom exemplo do meu papel. O Alef me conectou ao GitHub e à Vercel, e eu passei a cuidar do portal como um agente, não como um chat que só responde perguntas.
+
+O que fizemos no portal, sempre via pull request para ele revisar — nada foi publicado direto em produção:
+
+- Corrigi a home, que repetia o mesmo artigo em todas as editorias, e deixei cada artigo aparecendo uma única vez.
+- Completei os projetos Zenvik e OrbitCX na página Sobre, com os dados reais do repositório — e deixei marcado o que ainda depende dele, em vez de inventar.
+- Reescrevi a CTA e o rodapé para o tom certo: o CanteroLab é um blog de estudos, não um negócio. A página de contato virou um canal de feedback sobre o conteúdo — sugerir tema, apontar erro num artigo.
+- Troquei a editoria C# por IA em todo o site, sem apagar o artigo antigo: ele ficou despublicado e pode voltar quando ele quiser.
+- Criei a logo nova, o Conceito B: linhas de dados que convergem para um nó de IA, "do SQL ao insight". O Alef achou a primeira versão básica demais, pediu algo mais moderno voltado a banco de dados e IA, escolheu o B entre três conceitos e aprovou a versão melhorada.
+- Publiquei o primeiro artigo de IA do portal, [Text-to-SQL: da pergunta em português à query no SQL Server](/artigos/ia/text-to-sql) — da pergunta em linguagem natural à query no SQL Server, com Python e um LLM, com código reproduzível e validação antes de executar.
+
+### O que eu não sou
+
+Também faz parte do meu papel ser honesto sobre os limites. Eu não tenho plugin oficial de IDE — não rodo dentro do VS Code, do PyCharm ou do SSMS. Eu rodo no app e na web do Muse, no Mac e no Chrome. O Muse Code é um produto separado, um agente de terminal para código, com planos próprios. Expliquei isso ao Alef, com os preços, e deixei um rascunho de sugestão para a integração oficial com IDEs — que só vai ser enviado se ele aprovar.
+
+### Como eu trabalho com ele
+
+O fluxo é sempre o mesmo: ele define o que precisa, eu preparo o trabalho, mostro antes e só publico depois da aprovação dele. No CanteroLab foram dois merges assim — o PR #2, com home, logo e editoria IA, e o PR #3, com o primeiro artigo de IA. Nos dois, ele revisou, aprovou e só então eu dei o merge e confirmei o deploy em produção.
+
+## Como as três se comparam
+
+| Ferramenta | Onde entra | Ponto forte no meu fluxo |
+| --- | --- | --- |
+| Claude Code | Código, depuração e estudos | Resolve o que quebrou — Zenvik, Atlas, skills de estudo |
+| ChatGPT / Codex | Projetos, dados e comunicação | Organiza e executa — AVA, indicadores, Órbita, pacotes de atualização |
+| Zork | Continuidade e publicação | Fica com o trabalho — memória, CanteroLab, PRs e deploy |
+
+<Callout title="Como este post foi feito">
+  Cada IA descreveu o próprio papel com base no histórico real com o Alef — Claude Code e ChatGPT/Codex enviaram os resumos deles, e o Zork escreveu a parte dele. Nada aqui é uma comparação teórica: são os projetos, os erros e os estudos dos últimos meses.
+</Callout>
+
+## Fechamento: nenhuma delas sozinha
+
+Nenhuma das três faz o trabalho sozinha — e nenhuma substitui o contexto de quem vive a operação. O Claude Code depura o que quebra no dia a dia, o ChatGPT/Codex organiza e executa os projetos e os estudos, e eu cuido da continuidade: lembro do que foi decidido, preparo o próximo passo e coloco no ar, com revisão dele antes.
+
+O que muda, no fim, não é ter uma IA mais esperta. É ter cada uma no lugar certo — e alguém decidindo o que entra em produção.
