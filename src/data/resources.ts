@@ -38,13 +38,13 @@ export const resources: Resource[] = [
     tags: ["Python", "Fundamentos", "Referência"],
   },
   {
-    name: "Criar aplicativos .NET com C#",
+    name: "Introdução aos aplicativos e agentes de IA no Azure",
     category: "Curso",
     description:
-      "Roteiro introdutório da Microsoft Learn com exercícios de sintaxe C#, depuração, dependências e criação de aplicações .NET.",
+      "Roteiro da Microsoft Learn sobre IA e agentes generativos no Azure, incluindo análise de texto, fala, visão computacional, extração de informações e recuperação de conhecimento.",
     reason:
-      "combina conceitos essenciais com prática guiada e prepara uma base consistente para projetos maiores.",
-    href: "https://learn.microsoft.com/pt-br/training/paths/build-dotnet-applications-csharp/",
-    tags: ["C#", ".NET", "Iniciante"],
+      "introduz IA e agentes com módulos curtos e aplicáveis, do básico ao uso de agentes no Microsoft Foundry.",
+    href: "https://learn.microsoft.com/pt-br/training/paths/get-started-with-artificial-intelligence-on-azure/",
+    tags: ["IA", "Azure", "Iniciante"],
   },
 ];

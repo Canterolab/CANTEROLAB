@@ -64,6 +64,12 @@ export default function Home() {
     .filter((category) => category.articles.length > 0)
     .slice(0, 3);
 
+  // A editoria de IA ainda não tem artigos publicados: ela aparece como
+  // "em breve" em vez de sumir ou exibir um artigo falso.
+  const iaCategory = ARTICLE_CATEGORIES.find((category) => category.slug === "ia");
+  const iaEmpty =
+    iaCategory && !articles.some((article) => article.categorySlug === "ia");
+
   const { links } = siteConfig;
 
   return (
@@ -75,7 +81,7 @@ export default function Home() {
           <span className="grad-text">investigados a fundo.</span>
         </h1>
         <p className="cl-rise d2">
-          Artigos e anotações de quem resolve problemas de SQL Server, Azure, Python e C# no
+          Artigos e anotações de quem resolve problemas de SQL Server, Azure, Python e IA no
           dia a dia.
         </p>
       </section>
@@ -140,7 +146,7 @@ export default function Home() {
         </section>
       ) : null}
 
-      {editorias.length ? (
+      {editorias.length || iaEmpty ? (
         <section className="sec wrap" aria-label="Por editoria">
           <div className="grid-3">
             {editorias.map((editoria) => {
@@ -170,6 +176,15 @@ export default function Home() {
                 </div>
               );
             })}
+            {iaEmpty ? (
+              <div className="edblock" key="ia">
+                <SectionHead title="IA" />
+                <p className="cl-empty">
+                  Em breve — os primeiros artigos sobre LLMs, agentes, RAG e Text-to-SQL estão
+                  a caminho.
+                </p>
+              </div>
+            ) : null}
           </div>
         </section>
       ) : null}

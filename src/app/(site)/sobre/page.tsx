@@ -12,7 +12,7 @@ import { absoluteUrl } from "@/lib/seo";
 export const metadata = createPageMetadata({
   title: "Sobre Alef Cantero e o Lab",
   description:
-    "Quem escreve o CanteroLab: Tech Lead em ERP/PDV para varejo, com 8+ anos de SQL Server, estudando Azure SQL, Python e C#.",
+    "Quem escreve o CanteroLab: Tech Lead em ERP/PDV para varejo, com 8+ anos de SQL Server, estudando Azure SQL, Python e IA.",
   path: "/sobre",
 });
 
@@ -30,8 +30,8 @@ const areas = [
     text: "Automação de rotinas, ETL de planilhas e integrações com o banco.",
   },
   {
-    title: "C# / .NET",
-    text: "APIs com ASP.NET Core, Dapper e Entity Framework Core.",
+    title: "IA",
+    text: "LLMs, agentes, RAG e Text-to-SQL aplicados a dados reais.",
   },
 ];
 
@@ -52,7 +52,7 @@ export default function AboutPage() {
     image: absoluteUrl(siteConfig.authorPhoto),
     url: absoluteUrl("/sobre"),
     sameAs: [links.github, links.linkedin].filter(Boolean),
-    knowsAbout: ["SQL Server", "Azure SQL", "T-SQL", "Python", "C#", ".NET"],
+    knowsAbout: ["SQL Server", "Azure SQL", "T-SQL", "Python", "IA", "LLMs"],
   }).replace(/</g, "\\u003c");
 
   return (

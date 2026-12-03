@@ -27,7 +27,7 @@ import type {
 import { clearArticlesCache } from "@/lib/articles";
 
 const ARTICLE_PATH_PATTERN =
-  /^content\/articles\/(sql-server|python|csharp)\/([a-z0-9]+(?:-[a-z0-9]+)*)\.mdx$/;
+  /^content\/articles\/(sql-server|python|ia)\/([a-z0-9]+(?:-[a-z0-9]+)*)\.mdx$/;
 const LOCAL_ARTICLES_ROOT = path.join(process.cwd(), "content", "articles");
 const LOCAL_IMAGES_ROOT = path.join(process.cwd(), "public", "images", "articles");
 
@@ -353,7 +353,7 @@ async function saveGitHubArticle(
 async function localArticleFiles() {
   const files: string[] = [];
 
-  for (const category of ["sql-server", "python", "csharp"] as const) {
+  for (const category of ["sql-server", "python", "ia"] as const) {
     const directory = path.join(LOCAL_ARTICLES_ROOT, category);
     try {
       const entries = await fs.readdir(directory, { withFileTypes: true });

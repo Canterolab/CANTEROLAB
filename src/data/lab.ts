@@ -64,8 +64,8 @@ export const labEntries: LabEntry[] = [
     detail: "experimento",
   },
   {
-    title: "API .NET",
-    description: "Explorando os fundamentos do ASP.NET Core.",
+    title: "Agentes de IA",
+    description: "LLMs, agentes e RAG aplicados a dados reais.",
     status: "estudando",
     detail: "estudo",
   },

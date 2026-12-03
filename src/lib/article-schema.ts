@@ -4,7 +4,7 @@ export const ARTICLE_CATEGORIES = [
   { slug: "sql-server", label: "SQL Server" },
   { slug: "azure", label: "Azure" },
   { slug: "python", label: "Python" },
-  { slug: "csharp", label: "C#" },
+  { slug: "ia", label: "IA" },
   { slug: "carreira", label: "Carreira" },
 ] as const;
 
@@ -28,7 +28,7 @@ export const articleCategorySlugSchema = z.enum([
   "sql-server",
   "azure",
   "python",
-  "csharp",
+  "ia",
   "carreira",
 ]);
 

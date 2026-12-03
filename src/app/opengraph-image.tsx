@@ -88,9 +88,9 @@ export default function OpenGraphImage() {
           <span style={{ color: "#334155" }}>/</span>
           <span>Python</span>
           <span style={{ color: "#334155" }}>/</span>
-          <span>C#</span>
+          <span>IA</span>
           <span style={{ color: "#334155" }}>/</span>
-          <span>.NET</span>
+          <span>Azure</span>
         </div>
       </div>
     ),
