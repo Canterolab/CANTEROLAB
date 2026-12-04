@@ -1,0 +1,184 @@
+---
+title: "Text-to-SQL, parte 2: perguntas frequentes e schema sob medida"
+description: "Avançando o ciclo do Text-to-SQL: cache de perguntas frequentes com SQL revisado, e seleção do schema relevante por pergunta — sem inventar medição nenhuma."
+date: "2026-12-04"
+category: "IA"
+tags:
+  - Text-to-SQL
+  - LLMs
+  - SQL Server
+  - Python
+  - SQLite
+published: true
+featured: false
+readingTime: "7 min"
+---
+
+No artigo anterior, montei o fluxo básico de Text-to-SQL: pergunta em português, schema como contexto, SQL gerado por um LLM e validação antes de executar. Funcionou nas três perguntas de teste — mas deixou três pontas soltas, que eu mesmo listei no final.
+
+Este artigo fecha duas delas, com os mesmos dados e o mesmo guardrail da parte 1:
+
+1. **Guardar as perguntas frequentes** com o SQL já validado, em vez de gerar de novo toda vez.
+2. **Selecionar só o schema relevante** por pergunta, em vez de enviar o banco inteiro.
+
+A base é a mesma `dbo.Vendas` de 8 linhas da parte 1, com uma tabela nova, `dbo.Devolucoes`, para o teste de seleção de schema valer de verdade. A terceira ponta — medir quantos acertos de primeira o modelo dá — fica para um próximo artigo: ela precisa rodar o modelo de verdade nas perguntas, e eu não vou inventar acertos.
+
+## A base de exemplo
+
+A mesma `dbo.Vendas` da parte 1, mais a segunda tabela. Crie em um banco de testes — nunca em produção:
+
+```sql
+CREATE TABLE dbo.Devolucoes (
+    DevolucaoId INT IDENTITY(1, 1) PRIMARY KEY,
+    VendaId INT NOT NULL,
+    DataDevolucao DATE NOT NULL,
+    Motivo VARCHAR(100) NOT NULL
+);
+
+INSERT INTO dbo.Devolucoes (VendaId, DataDevolucao, Motivo)
+VALUES
+    (3, '2026-11-15', 'Defeito de fábrica'),
+    (6, '2026-11-22', 'Produto errado'),
+    (7, '2026-11-28', 'Arrependimento');
+```
+
+As três devoluções se ligam a vendas conhecidas: a venda 3 é o Monitor 27" da Carla Mendes, a 6 é a Webcam HD da Elisa Prado e a 7 é o Monitor 27" do Bruno Lima. Isso importa para a seção 2: uma pergunta sobre devoluções precisa das duas tabelas — o motivo está em `Devolucoes`, mas o produto e o cliente estão em `Vendas`.
+
+## 1. Guardar perguntas frequentes com o SQL já validado
+
+O problema é simples de ver: cada pergunta repetida é uma chamada ao modelo — custo, latência e, pior, o risco de o modelo gerar um SQL diferente do que já foi revisado e aprovado. Se a pergunta é sempre a mesma, o SQL também deveria ser.
+
+A solução é um cache em SQLite local, com uma tabela só:
+
+```sql
+CREATE TABLE perguntas_frequentes (
+    pergunta_normalizada TEXT PRIMARY KEY,
+    sql_validado TEXT NOT NULL,
+    revisado_por TEXT NOT NULL,
+    vezes_usado INTEGER NOT NULL DEFAULT 0,
+    ultimo_uso TEXT
+);
+```
+
+O fluxo, em Python:
+
+```python
+import re
+import sqlite3
+import unicodedata
+
+PALAVRAS_PROIBIDAS = (
+    "insert", "update", "delete", "drop", "truncate",
+    "alter", "create", "exec", "execute", "merge", "grant",
+)
+
+
+def validar_sql(sql: str) -> str:
+    """O mesmo guardrail da parte 1: só um SELECT simples chega ao banco."""
+    sql_limpo = sql.strip().rstrip(";").strip()
+    inicio = sql_limpo.lstrip("(").upper()
+    if not (inicio.startswith("SELECT") or inicio.startswith("WITH")):
+        raise ValueError("O SQL gerado não começa com SELECT.")
+    normalizado = re.sub(r"\s+", " ", sql_limpo).lower()
+    for palavra in PALAVRAS_PROIBIDAS:
+        if re.search(rf"\b{palavra}\b", normalizado):
+            raise ValueError(f"Operação não permitida no SQL gerado: {palavra}.")
+    return sql_limpo
+
+
+def normalizar(pergunta: str) -> str:
+    sem_acento = "".join(
+        c for c in unicodedata.normalize("NFKD", pergunta)
+        if not unicodedata.combining(c)
+    )
+    return re.sub(r"\s+", " ", sem_acento.lower().strip())
+
+
+def guardar(conexao, pergunta: str, sql: str, revisado_por: str) -> None:
+    # Só guarda SQL já revisado por humano — e revalidado aqui.
+    conexao.execute(
+        "INSERT OR REPLACE INTO perguntas_frequentes VALUES (?,?,?,?,NULL)",
+        (normalizar(pergunta), validar_sql(sql), revisado_por, 0),
+    )
+
+
+def buscar(conexao, pergunta: str):
+    linha = conexao.execute(
+        "SELECT sql_validado FROM perguntas_frequentes "
+        "WHERE pergunta_normalizada = ?",
+        (normalizar(pergunta),),
+    ).fetchone()
+    if linha is None:
+        return None
+    sql = validar_sql(linha[0])  # revalida mesmo vindo do cache
+    conexao.execute(
+        "UPDATE perguntas_frequentes "
+        "SET vezes_usado = vezes_usado + 1, ultimo_uso = date('now') "
+        "WHERE pergunta_normalizada = ?",
+        (normalizar(pergunta),),
+    )
+    return sql
+```
+
+Dois pontos merecem atenção. Primeiro, o SQL guardado é sempre o que um humano revisou — nunca o que o modelo devolveu cru. O cache guarda uma decisão, não uma saída do modelo. Segundo, o `buscar` revalida o SQL mesmo vindo do cache: se alguém editar a tabela à mão e colocar um `DROP` lá dentro, a validação barra antes de executar. Rodei esse fluxo contra o cache e confirmei: miss antes de guardar, hit depois, hit mesmo com caixa e acentos diferentes — e o `DROP TABLE` de teste foi bloqueado.
+
+<Callout title="Limite honesto do cache">
+  O cache só ajuda para perguntas que se repetem iguais. "Total por categoria em novembro" e "total por categoria em dezembro" são perguntas diferentes — a segunda dá miss, como deve ser. Variação de período precisa de parâmetro, não de cache literal. Se o seu caso é "a mesma pergunta, todo mês, com o mês mudando", o caminho é parametrizar a query guardada, não duplicar a entrada no cache.
+</Callout>
+
+## 2. Selecionar o schema relevante por pergunta
+
+Na parte 1, o problema ficou claro: schema grande confunde. Com dezenas de tabelas, o contexto fica longo e o modelo mistura colunas. A resposta não precisa de embeddings nem de um sistema complicado — um mapa pequeno e explícito de palavras-chave para tabelas já resolve o caso comum:
+
+```python
+MAPA_SCHEMA = {
+    "categoria": ["Vendas"],
+    "cliente": ["Vendas"],
+    "produto": ["Vendas"],
+    "produtos": ["Vendas"],
+    "devolucao": ["Devolucoes"],
+    "devolucoes": ["Devolucoes"],
+    "devolvido": ["Devolucoes"],
+    "devolvidos": ["Devolucoes"],
+    "motivo": ["Devolucoes"],
+}
+
+
+def selecionar_schema(pergunta: str):
+    palavras = set(normalizar(pergunta).split())
+    tabelas = sorted({t for palavra, ts in MAPA_SCHEMA.items()
+                      if palavra in palavras for t in ts})
+    return tabelas or ["Vendas"]  # sem palavra-chave: só Vendas, o padrão seguro
+```
+
+Repare nas chaves no plural — `devolvidos`, `produtos`. A primeira versão do mapa tinha só o singular, e a pergunta "Quais produtos foram devolvidos e por qual motivo?" selecionou só `Vendas`: o mapa não reconheceu "devolvidos" e a tabela de devoluções ficou fora do contexto. É um limite real do mapa por palavra-chave: ele é literal, não entende flexão nem sinônimo. Cada variante precisa estar no mapa — ou o mapa precisa de normalização melhor. Eu prefiro deixar o limite visível a fingir que o mapa é esperto.
+
+Com o mapa corrigido, a seleção funciona como esperado:
+
+| Pergunta | Schema selecionado |
+| --- | --- |
+| "Qual foi o total vendido por categoria em novembro?" | `Vendas` |
+| "Quais produtos foram devolvidos e por qual motivo?" | `Devolucoes`, `Vendas` |
+| "Quem comprou Monitor 27\" em novembro?" | `Vendas` |
+
+A segunda linha é o caso que justifica a `dbo.Devolucoes`: a pergunta precisa das duas tabelas, porque o motivo está em uma e o produto na outra. O modelo recebe só esse recorte — e o `JOIN` continua sendo responsabilidade do SQL gerado, não do mapa.
+
+## Limites e guardrails
+
+Os mesmos da parte 1, sem afrouxar — e um reforço para o cache:
+
+1. **Só leitura, sempre.** A validação bloqueia qualquer coisa que não seja `SELECT`, e isso vale também para o SQL que vem do cache. Em produção, some a isso um usuário de banco com permissão apenas de leitura.
+2. **O cache guarda decisões humanas.** Se ninguém revisou o SQL, ele não entra no cache. Um SQL errado guardado é pior que um SQL errado gerado: ele se repete sozinho, sem ninguém olhar.
+3. **O mapa de schema é literal.** Sem stemming e sem sinônimos, cada variante precisa estar no mapa. Se o vocabulário crescer, o mapa vira manutenção — aí sim vale avaliar outra abordagem.
+4. **Empates e ordenação quebram comparações ingênuas.** Quando a medição for feita, a comparação deve ser por conjuntos de linhas, não pela ordem — e uma pergunta com empate no topo precisa de uma resposta esperada que aceite o empate.
+5. **Revise o SQL gerado.** Nada aqui tira o humano do caminho: o cache e o mapa organizam o fluxo, mas a decisão de executar continua sendo de quem conhece o banco.
+
+## Próximo passo
+
+O próximo passo é a medição que ficou de fora deste artigo: rodar o modelo nas 6 perguntas — as 3 da parte 1 mais 3 novas — 3 vezes cada, com `temperature=0`, e contar os acertos de primeira pela métrica de **acerto de execução** (o resultado da query gerada é igual ao da query de referência, não o texto do SQL). Sem data prometida: a medição só vale se for rodada de verdade, com o modelo gerando o SQL.
+
+Um cuidado que já ficou registrado ao preparar esse conjunto de avaliação: as respostas esperadas precisam ser recomputadas a partir dos dados, não anotadas de cabeça. Duas que eu tinha anotadas no plano estavam erradas, e a recomputação pegou. Na pergunta "quem comprou Monitor 27\" em novembro", a resposta certa inclui a Carla Mendes — ela também comprou um, no dia 10 — e não só Ana Souza e Bruno Lima. E na pergunta "produto com mais unidades em novembro", não é o Mouse sem fio com 5 unidades: o Mouse vendeu 3 em novembro (as 5 somam a venda de dezembro, fora do filtro), e o topo é um empate entre Webcam HD e Monitor 27", com 4 unidades cada. Um conjunto de avaliação que não prevê empate vai chamar de erro um acerto, ou de acerto um erro.
+
+Depois da medição, o experimento natural seguinte é sair da base de exemplo: pegar um schema real, com as tabelas que você já conhece, e rodar o mesmo fluxo nele. É lá que aparecem os erros que a base de 8 linhas não mostra: nomes de coluna parecidos, datas em formatos diferentes e perguntas que só fazem sentido com contexto de negócio.
+
+Text-to-SQL não substitui quem conhece o banco. Ele tira do caminho a parte mecânica da tradução, e deixa para a pessoa a parte que realmente importa: saber se a pergunta está certa e se o número faz sentido.
