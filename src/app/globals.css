@@ -2024,9 +2024,11 @@ button {
   font-family: var(--font-geist-mono), monospace;
   font-size: 0.86em;
   padding: 0.1rem 0.3rem;
+  overflow-wrap: anywhere;
 }
 
 .article-content figure[data-rehype-pretty-code-figure] {
+  max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: 0.75rem;

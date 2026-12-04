@@ -157,14 +157,14 @@
 .cl-section-head a:hover { color: var(--accent); }
 
 /* ——— código ——— */
-.cl-code { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; font-family: var(--font-mono); font-size: 14px; line-height: 22px; box-shadow: var(--shadow-card); }
+.cl-code { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; max-width: 100%; min-width: 0; font-family: var(--font-mono); font-size: 14px; line-height: 22px; box-shadow: var(--shadow-card); }
 .cl-code__bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 14px; border-bottom: 1px solid #1c2638; font-size: 12px; line-height: 16px; letter-spacing: .1em; text-transform: uppercase; color: var(--code-muted); }
 .cl-code__bar > span { display: inline-flex; align-items: center; gap: 12px; }
 .cl-code__bar > span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #fb7185; box-shadow: 16px 0 0 #fbbf24, 32px 0 0 #4ade80; margin-right: 36px; }
 .cl-code__copy { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid #1c2638; color: var(--code-ink); background: transparent; font: inherit; letter-spacing: .06em; cursor: pointer; }
 .cl-code__copy:hover { border-color: #38bdf8; color: #38bdf8; }
 .cl-code__copy svg { width: 14px; height: 14px; }
-.cl-code pre { margin: 0; padding: 16px 20px; overflow-x: auto; white-space: pre; font: inherit; }
+.cl-code pre { margin: 0; padding: 16px 20px; max-width: 100%; overflow-x: auto; white-space: pre; font: inherit; }
 .cl-code .k { color: var(--code-keyword); } .cl-code .s { color: var(--code-string); } .cl-code .n { color: var(--code-number); } .cl-code .f { color: var(--code-function); } .cl-code .c { color: var(--code-muted); }
 .cl-inline-code { font-family: var(--font-mono); font-size: .86em; padding: 2px 6px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); }
 
@@ -300,6 +300,17 @@
 .cl-skip { position: absolute; left: 16px; top: -60px; z-index: 50; padding: 10px 16px; border-radius: var(--radius-full); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .cl-skip:focus { top: 12px; }
 .cl img, .cl svg { max-width: none; }
+
+/* Correção mobile — vazamento do artigo "As IAs que uso no dia a dia":
+   a regra acima anulava o `img, svg { max-width: 100% }` global dentro de
+   `.cl`, e o diagrama SVG (900px de largura intrínseca) estourava a coluna
+   do artigo no celular, gerando rolagem horizontal na página inteira.
+   O seletor `.cl .prose` tem especificidade maior e devolve o limite só ao
+   conteúdo do artigo; ícones e SVGs decorativos (com tamanho explícito em
+   CSS) não mudam. */
+.cl .prose img, .cl .prose svg, .cl .article-content img, .cl .article-content svg { max-width: 100%; height: auto; }
+.cl .prose figure, .cl .article-content figure { max-width: 100%; min-width: 0; }
+.cl .prose > *, .cl .article-content > * { min-width: 0; }
 .cl-card__cover--placeholder { background: radial-gradient(420px 220px at 85% 10%, color-mix(in srgb, var(--ed, var(--grad-2)) 40%, transparent), transparent 70%), linear-gradient(135deg, #050816, #0f172a); }
 .cl-header__menu { display: none; }
 .cl-mobile-nav { display: none; }
@@ -313,13 +324,13 @@
 .cl-search-dialog li a:hover, .cl-search-dialog li a:focus-visible { background: var(--accent-soft); }
 .cl-search-dialog li b { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
 .cl-search-dialog .empty { padding: 20px; color: var(--ink-3); }
-.prose code:not(pre code) { font-family: var(--font-mono); font-size: .86em; padding: 2px 6px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.prose code:not(pre code) { font-family: var(--font-mono); font-size: .86em; padding: 2px 6px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 22px; margin: 8px 0 28px; display: block; overflow-x: auto; }
 .prose th { text-align: left; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 500; color: var(--ink-3); padding: 10px 12px 10px 0; border-bottom: 1px solid var(--accent); }
 .prose td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
 .prose td:first-child { color: var(--ink); font-weight: 500; }
 .prose strong { color: var(--ink); }
-.prose figure[data-rehype-pretty-code-figure] { margin: 8px 0 28px; }
+.prose figure[data-rehype-pretty-code-figure] { margin: 8px 0 28px; max-width: 100%; min-width: 0; }
 .prose .cl-code pre code { display: grid; }
 .prose .cl-code [data-line] { padding: 0; }
 .prose h2[id] { scroll-margin-top: 96px; }
@@ -368,6 +379,8 @@
   .toc-m { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; background: var(--surface); }
   .prose { font-size: 17px; line-height: 28px; }
   .prose h2 { font-size: 26px; line-height: 32px; margin: 40px 0 12px; }
+  .cl-code { font-size: 13px; line-height: 20px; }
+  .cl-code pre { padding: 12px 14px; }
   .cl-author { grid-template-columns: 1fr; padding: 24px; gap: 16px; }
   .cl-author__photo { width: 72px; height: 72px; }
   .cl-author__links .talk { margin-left: 0; }
