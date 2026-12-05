@@ -1,0 +1,78 @@
+---
+title: "Qwen4 no Ollama: 3B ativos não significa leve"
+description: "O Qwen4-35B-A3B tem só 3B de parâmetros ativos por token — mas o download padrão no Ollama tem 36–37 GB e não carregou num MacBook de 24 GB. O que decide se ele roda é o tamanho total, não os ativos."
+date: "2026-12-05"
+category: "IA"
+tags:
+  - IA
+  - Ollama
+  - Qwen4
+  - LLM local
+published: true
+featured: false
+readingTime: "6 min"
+---
+
+O Qwen4-35B-A3B chegou em 3–4 de dezembro de 2026 como o primeiro modelo aberto da família Qwen 4: 35 bilhões de parâmetros no total, só 3 bilhões ativos por token, contexto nativo de 1 milhão de tokens, multimodal (texto, imagem e vídeo) e licença Apache 2.0. No dia 4 de dezembro, o Ollama 0.40.21 passou a suportá-lo — `ollama run qwen4` baixa o modelo e abre o chat.
+
+Parece o modelo local perfeito. Só que tem um detalhe que o número "3B ativos" esconde: ele não carregou num MacBook Air de 24 GB.
+
+## Ativos definem o custo por token. O total decide se carrega
+
+O Qwen4-35B-A3B é um Mixture-of-Experts (MoE): a cada token, só alguns especialistas são acionados, então o custo de computação por token é próximo ao de um modelo de 3B. Mas quais especialistas o próximo token vai precisar não se sabe antes — então **todos eles precisam estar carregados na memória**.
+
+A conta completa, segundo o model card no Hugging Face, é: 35B de parâmetros principais, mais uma tabela de embeddings n-gram de ~20B e um módulo de multi-token prediction de ~2B. O Ollama estimou 33,4 GiB só para carregar o modelo — cerca de 36 GB — num laptop em que a GPU tinha 17,3 GiB disponíveis. Resultado: erro, sem carregar.
+
+A regra que fica: **parâmetros ativos definem a velocidade; o tamanho total decide se o modelo abre.**
+
+## O teste: o que rodou e o que não rodou num laptop de 24 GB
+
+Um teste publicado em 05/12/2026 rodou quatro modelos Qwen3 e o Qwen4 no mesmo MacBook Air de 24 GB, com o Ollama 0.40.21, 10 perguntas de resposta conhecida cada:
+
+| Modelo | Arquivo | Carregou? | Velocidade |
+| --- | --- | --- | --- |
+| Qwen3-4B-Instruct-2507 | 2,5 GB | Sim, 100% GPU | ~34 tokens/s |
+| Qwen3-8B | 5,2 GB | Sim, 100% GPU | ~17 tokens/s |
+| Qwen3-14B | 9,3 GB | Sim, 100% GPU | ~8 tokens/s |
+| Qwen3-30B-A3B (3B ativos) | 18,6 GB | Sim, com 6% na CPU | ~22 tokens/s |
+| Qwen4-35B-A3B (3B ativos) | 35 GB | **Não — recusado** | — |
+
+São só 10 perguntas, então a coluna de acertos não serve para ranquear qualidade — 9 a 10 acertos em todos que rodaram. O que a tabela responde é outra pergunta: **o que roda, e a que velocidade**. O Qwen3-30B-A3B, também com 3B ativos, coube (no limite, com swap crescendo); o Qwen4 não.
+
+## Quanto hardware o Qwen4 pede de verdade
+
+Os números variam por build, mas convergem no mesmo patamar:
+
+- **Ollama padrão (`qwen4`, Q4_K_M): 36–37 GB de download**, precisando de ~41 GB em GPU ou ~46 GB unificados. Cabe numa GPU de 48 GB (RTX 6000 Ada, L40S) ou num Mac de 64 GB.
+- **FP8: ~60 GB de arquivo**, ~67 GB de memória — GPU de 80 GB, tipo H100.
+- **BF16: 114 GB** — servidor, não laptop.
+
+Na prática, a leitura dos testes é: máquina com 32 GB de memória pode considerar o modelo; com 24 GB, o download padrão não cabe — precisa de uma quantização menor ou de um contexto mais curto, e mesmo assim não é garantido.
+
+Antes de baixar, confira duas coisas: espaço em disco para 37 GB e a versão do Ollama (`ollama --version` — precisa ser 0.40.21 ou mais recente, porque o Qwen 4 é uma arquitetura nova).
+
+```bash
+ollama pull qwen4
+ollama run qwen4
+ollama ps
+```
+
+O `ollama ps` mostra se o modelo está 100% na GPU. Se ele recusar o carregamento como no teste, não force: o modelo fica 5 minutos em memória depois da última requisição (`ollama stop qwen4` descarrega na hora), e insistir não muda o tamanho dele.
+
+## E o Text-to-SQL local?
+
+Na parte 2 do Text-to-SQL, a medição de acerto de primeira ficou para depois porque não havia modelo disponível aqui para rodar as 6 perguntas × 3 vezes — e a decisão foi publicar sem inventar os números.
+
+O Qwen4 seria um candidato natural para essa medição local, **se** a máquina tiver memória para ele. Se não tiver, o candidato mais realista no mesmo teste é o Qwen3-30B-A3B: também MoE com 3B ativos, arquivo de 18,6 GB, e rodou num laptop de 24 GB. Isso ainda não é uma recomendação — é o próximo experimento a rodar, com os números reais, antes de qualquer afirmação sobre acerto em SQL.
+
+## Fechamento
+
+O Qwen4 é um avanço real em modelo aberto — 1M de contexto, Apache 2.0, 3B ativos por token. Só não é um modelo de laptop por causa disso. Antes de prometer "roda local", olhe o tamanho do arquivo, não o número de parâmetros ativos.
+
+## Fontes
+
+- Vladimir Beskorovainyi (dev.to, 05/12/2026) — "What Is Ollama? I Tried to Run the New Qwen4 on a 24 GB Laptop": https://dev.to/vladimir_beskorovainyi/what-is-ollama-i-tried-to-run-the-new-qwen4-on-a-24-gb-laptop-29a8
+- llama.cpp 1.1.1 / Qwen4 hardware (dev.to, 04/12/2026): https://dev.to/euk_ela_a3e7ed01aa3f7314e/llamacpp-111-shipped-qwen4-35b-a3b-and-a-11t-ergo-what-it-actually-costs-to-run-them-locally-3gc9
+- Layer3Labs — "Qwen4-35B-A3B: Can Small Businesses Run It Themselves?": https://www.layer3labs.io/guides/qwen4-35b-a3b-explained
+- VDF.ai — "Qwen 4: Qwen4-35B-A3B Specs, VRAM, Ollama and Qwen4-Max": https://vdf.ai/blog/qwen-4/
+- AI Daily (04/12/2026), anúncio do modelo: https://aisidaily.com/daily/ai-daily-2026-12-04/
