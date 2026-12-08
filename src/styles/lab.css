@@ -77,7 +77,11 @@
 .cl-card--default .cl-meta { margin-top: 14px; margin-bottom: 20px; }
 /* destaque */
 .cl-card--featured { display: grid; grid-template-columns: 7fr 5fr; align-items: stretch; background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-card); }
-.cl-card--featured .cl-card__cover { aspect-ratio: auto; height: 100%; min-height: 360px; }
+.cl-card--featured .cl-card__cover { aspect-ratio: auto; height: 100%; min-height: 360px; background: #070b18; }
+/* A capa é larga (1200x630) e a coluna do destaque é alta: com object-fit: cover
+   as laterais da imagem eram cortadas (~40%). Com contain a imagem aparece
+   inteira e as faixas se misturam com o fundo azul-marinho da própria capa. */
+.cl-card--featured .cl-card__cover img { object-fit: contain; }
 .cl-card--featured .cl-card__body { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 40px; }
 .cl-card--featured .cl-card__title { font-size: 44px; line-height: 48px; font-weight: 700; letter-spacing: -.03em; }
 .cl-card--featured:hover .cl-card__title { color: var(--ink); }
