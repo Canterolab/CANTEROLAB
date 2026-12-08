@@ -1,0 +1,99 @@
+---
+title: "Nemotron-Cascade 14B: o modelo que superou o professor de 671B — e cabe no Ollama"
+description: "O Nemotron-Cascade-14B-Thinking venceu o próprio professor DeepSeek-R1-0528 (671B) no LiveCodeBench e foi anunciado como Best Paper no NeurIPS 2026. O truque é treinar por domínios, um de cada vez — e o download em Q4 tem só 9 GB."
+date: "2026-12-08"
+category: "IA"
+tags:
+  - IA
+  - Ollama
+  - Nemotron
+  - LLM local
+  - Raciocínio
+published: false
+featured: false
+readingTime: "6 min"
+---
+
+Um modelo de 14 bilhões de parâmetros venceu o próprio professor, um modelo de 671 bilhões, em benchmark de código. Não é um erro de digitação: o Nemotron-Cascade-14B-Thinking, da NVIDIA, superou o DeepSeek-R1-0528 — o modelo usado para destilar o seu treinamento inicial — no LiveCodeBench v5, v6 e Pro. E, segundo os autores, o trabalho levou o Best Paper do NeurIPS 2026.
+
+A lição não é "modelo pequeno basta". É outra, mais interessante para quem treina e roda modelo local: **a ordem do treinamento importa tanto quanto o tamanho**. Em vez de misturar tudo, a NVIDIA treinou um domínio de cada vez.
+
+## O que é o Cascade RL
+
+O treinamento por reforço (RL) de um modelo de raciocínio mistura, em geral, prompts de domínios muito diferentes — matemática, código, seguir instruções, engenharia de software — num único balde. Cada domínio tem latência de verificação e tamanho de resposta diferentes, o que complica a infraestrutura e deixa o treino lento.
+
+O Cascade RL faz o contrário: treina em sequência, domínio por domínio, nesta ordem:
+
+```
+SFT → RLHF → IF-RL → Math RL → Code RL → SWE RL
+```
+
+Ou seja: primeiro o ajuste supervisionado (SFT, destilado do DeepSeek-R1-0528), depois RLHF de alinhamento, e então RL por domínio — seguir instruções, matemática, código e engenharia de software.
+
+O achado mais curioso está no primeiro passo. O RLHF foi aplicado **antes** dos estágios de matemática e código — e os dados de RLHF tinham todos os problemas de matemática e código removidos. Mesmo assim, o LiveCodeBench v6 do modelo de 14B subiu de 63,1% para 72,3% só com o RLHF. Alinhar bem o modelo, antes de especializar, melhorou o raciocínio complexo — não só a preferência por respostas.
+
+E os estágios seguintes raramente degradam o que os anteriores conquistaram: o RL, segundo a NVIDIA, resiste ao esquecimento catastrófico, e cada estágio pode ter seus próprios hiperparâmetros e currículo.
+
+## Os números — com o contexto certo
+
+Com um orçamento de inferência de 64K tokens, o Nemotron-Cascade-14B-Thinking, após o RL completo:
+
+| Benchmark | Nemotron-Cascade-14B | DeepSeek-R1-0528 (671B) |
+| --- | --- | --- |
+| LiveCodeBench v5 | 77,5% | 74,8% |
+| LiveCodeBench v6 | 74,6% | 73,3% |
+
+No mesmo orçamento, a NVIDIA relata que ele também supera o Gemini-2.5-Pro-06-05, o o4-mini (esforço médio) e o Qwen3-235B-A22B (modo thinking) no LiveCodeBench v5/v6. E alcançou desempenho de medalha de prata na Olimpíada Internacional de Informática (IOI) de 2025.
+
+Mas "superou o professor" precisa do asterisco honesto: **não foi em tudo**. Na tabela da própria NVIDIA, o modelo de 14B fica atrás do professor no AIME 2025 (83,3 contra 87,5) e, com mais folga, no SWE-bench Verified (43,1 contra 57,6). Ele é melhor em gerar código que passa em testes executáveis — que é o que o LiveCodeBench mede — e ainda é iniciante em engenharia de software real, que é o que o SWE-bench mede. O prêmio é pelo método de treinamento, não por um modelo que vence em todas as frentes.
+
+## Um cuidado com o nome: não confunda com o Cascade-2
+
+Há dois modelos "Nemotron-Cascade" circulando, e eles não são o mesmo:
+
+- **Nemotron-Cascade-14B-Thinking** — o do Best Paper. Modelo denso de 14,8B de parâmetros, lançado em dezembro de 2025, contexto de 32K tokens. É este artigo.
+- **Nemotron-Cascade-2-30B-A3B** — outro modelo, de março de 2026. É um MoE com 30B no total e só 3B ativos por token, contexto de 1M, e tem entrada própria na biblioteca do Ollama (`ollama run nemotron-cascade-2`). Não é o modelo do prêmio.
+
+Misturar os dois é fácil — o nome é quase igual — e estraga qualquer comparação de tamanho e de hardware.
+
+## E no Ollama, cabe?
+
+Aqui está a parte que interessa na linha do artigo do Qwen4. O Qwen4-35B-A3B não carregou num MacBook de 24 GB porque o download padrão no Ollama tem 36–37 GB. O Nemotron-Cascade-14B-Thinking é outra história em tamanho:
+
+| Formato | Arquivo |
+| --- | --- |
+| BF16 (precisão total) | 29,54 GB |
+| Q8_0 | 15,70 GB |
+| Q4_K_M | 9,00 GB |
+
+Em Q4_K_M, são ~9 GB de download e cerca de 11 GB de memória para rodar — ou seja, na faixa de um laptop com 16 GB ou de uma GPU de 12 GB, bem abaixo do patamar do Qwen4.
+
+Um detalhe importante: **não há entrada oficial dele na biblioteca do Ollama** — pelo menos não localizada até a escrita deste artigo. O caminho é o GGUF da comunidade (bartowski) via o próprio Ollama:
+
+```bash
+ollama run hf.co/bartowski/nvidia_Nemotron-Cascade-14B-Thinking-GGUF:Q4_K_M
+```
+
+Isso não é um teste: eu não rodei o modelo nesta máquina, então não há tabela de velocidade nem de acertos aqui. O que os números de arquivo dizem é que, ao contrário do Qwen4, ele *cabe* — o próximo passo é rodar e medir, não afirmar.
+
+Há ainda um irmão menor na mesma família: o Nemotron-Cascade-8B, um modelo unificado que permite ligar ou desligar o modo de raciocínio a cada turno de conversa. O GGUF dele em Q4_K_M tem ~5 GB.
+
+## E o Text-to-SQL local?
+
+Na parte 2 do Text-to-SQL, a medição de acerto de primeira ficou para depois porque não havia modelo disponível aqui para rodar as 6 perguntas × 3 vezes — e a decisão foi publicar sem inventar os números.
+
+O Nemotron-Cascade-14B-Thinking é um candidato natural para essa medição: é forte justamente em código, é aberto, tem pesos e dados de treino publicados no Hugging Face sob a NVIDIA Open Model License, e cabe num laptop. Isso ainda não é uma recomendação — é o próximo experimento a rodar, com os números reais, antes de qualquer afirmação sobre acerto em SQL.
+
+## Fechamento
+
+O prêmio do NeurIPS 2026 foi para uma ideia de processo, não para um modelo gigante: treinar por domínios, em sequência, com o alinhamento antes da especialização — e deixar o modelo pequeno superar o professor no que ele foi treinado para fazer. Para quem roda modelo local, o bônus é prático: 14B de raciocínio forte num arquivo de 9 GB, em vez de 37 GB.
+
+Uma ressalva sobre o prêmio: até a escrita deste artigo, o site do NeurIPS ainda não havia publicado a lista de vencedores — o anúncio veio dos próprios autores, com foto do slide da premiação. O fato central do artigo (os benchmarks e o método) vem da página oficial da NVIDIA; o rótulo "Best Paper" fica aqui atribuído aos autores, não confirmado pela conferência.
+
+## Fontes
+
+- NVIDIA Research — "Nemotron-Cascade: Scaling Cascaded Reinforcement Learning for General-Purpose Reasoning Models": https://research.nvidia.com/labs/nemotron/nemotron-cascade/
+- NVIDIA — modelo Nemotron-Cascade-14B-Thinking no Hugging Face: https://huggingface.co/nvidia/Nemotron-Cascade-14B-Thinking
+- bartowski — GGUF do Nemotron-Cascade-14B-Thinking (tamanhos por quantização): https://huggingface.co/bartowski/nvidia_Nemotron-Cascade-14B-Thinking-GGUF
+- Anúncio do Best Paper pelos autores (Wei Ping, NVIDIA) e cobertura: https://aiheadlinehub.com/2026/12/07/nvidia-nemotron-cascade-neurips-2026-best-paper-14b-model-beats-deepseek-r1-livecodebench/
+- Análise dos números, incluindo SWE-bench e AIME: https://happyrock.cloud/blog/2026-12-08_b_en/
