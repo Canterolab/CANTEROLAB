@@ -35,7 +35,9 @@ function topTopics(articles: Article[], limit = 12) {
 
 export default function Home() {
   const articles = getAllArticles();
-  const featured = articles.find((article) => article.featured) ?? articles[0];
+  // O destaque é sempre o artigo mais recente: um artigo fixado por
+  // `featured` ficava no topo para sempre, mesmo meses depois de publicado.
+  const featured = articles[0];
   const latest = articles.filter((article) => article !== featured).slice(0, 6);
   // Um artigo aparece uma única vez na home: destaque, últimas e "mais lidos"
   // nunca repetem o mesmo card. Com poucos artigos, as seções sem novidade
