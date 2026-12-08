@@ -1,0 +1,128 @@
+---
+title: "Database Mail vai parar de avisar no fim de dezembro — e o silêncio é o pior sintoma"
+description: "O Database Mail só sabe Basic auth, e a Microsoft desliga o Basic auth do SMTP AUTH por padrão no fim de dezembro de 2026. Alertas do SQL Agent e sp_send_dbmail param de enviar — sem erro visível. Como checar e trocar a rota antes do prazo."
+date: "2026-12-08"
+category: "SQL Server"
+tags:
+  - SQL Server
+  - Database Mail
+  - SQL Agent
+  - Microsoft 365
+  - SMTP AUTH
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+Se um backup falhar no fim de dezembro e ninguém souber, o problema pode não ser o backup. Pode ser o e-mail que deveria avisar sobre ele.
+
+O Database Mail — o mecanismo que o SQL Server usa para enviar alertas do SQL Agent, notificações de job e qualquer `sp_send_dbmail` — só sabe autenticar com Basic auth, Windows auth ou sem autenticação. Não existe opção de OAuth. E a Microsoft desliga o Basic auth do SMTP AUTH por padrão para tenants existentes no fim de dezembro de 2026. Quem hoje envia alerta via `smtp.office365.com` com usuário e senha vai parar de enviar — silenciosamente.
+
+## O que muda, e quando
+
+A timeline é da própria Microsoft, publicada pelo Exchange Team em 27 de janeiro de 2026 (e já revisada duas vezes antes disso — vale conferir a versão atual, não artigos antigos que falam em abril de 2026):
+
+- **Até dezembro de 2026:** nada muda, o Basic auth do SMTP AUTH continua funcionando como sempre.
+- **Fim de dezembro de 2026:** o Basic auth do SMTP AUTH é desligado **por padrão** para tenants existentes. O administrador ainda consegue religar — é uma mudança de padrão, não a remoção definitiva.
+- **Tenants criados depois de dezembro de 2026:** o Basic auth do SMTP AUTH já nasce indisponível; OAuth é o método suportado.
+- **2º semestre de 2027:** a Microsoft anuncia a data da remoção definitiva.
+
+Ou seja: o prazo de dezembro não é o fim do mundo, mas é o fim do comportamento atual. Quem deixar para depois vai descobrir o problema pelo pior caminho — um alerta que nunca chegou.
+
+## Por que o silêncio é o pior sintoma
+
+Nada no servidor vai parecer quebrado. O job falha, o SQL Agent tenta notificar o operador, o Database Mail tenta enviar, o servidor recusa com erro de autenticação — e o único registro fica no log do Database Mail. O backup que falhou simplesmente para de avisar alguém.
+
+Os sinais, quando você for procurar:
+
+- `msdb.dbo.sysmail_event_log` mostra "The mail could not be sent to the recipients because of the mail server failure", com `5.7.139` ou `5.7.30` no detalhe.
+- Itens se acumulam em `msdb.dbo.sysmail_faileditems`.
+- O histórico do SQL Agent registra "NOTIFY: failed to notify operator" ao lado da falha real, que ninguém ficou sabendo.
+
+## Como saber se você está afetado
+
+Primeiro, liste as contas do Database Mail em cada instância e procure por `smtp.office365.com` com usuário e senha configurados:
+
+```sql
+EXEC msdb.dbo.sysmail_help_account_sp;   -- servername, port, username, enable_ssl
+
+-- erros recentes
+SELECT TOP (20) log_date, description
+FROM msdb.dbo.sysmail_event_log
+ORDER BY log_date DESC;
+```
+
+Se nenhuma conta aponta para o `smtp.office365.com` com Basic auth, esse problema não é o seu — pode fechar o artigo. Se aponta, vale mapear também tudo que usa a mesma conta: operadores e alertas do SQL Agent, notificações de job, tarefas "Notify Operator" de maintenance plans e qualquer procedure que chame `sp_send_dbmail`. Tudo isso passa pelo mesmo perfil do Database Mail.
+
+E não esqueça as instâncias esquecidas: SQL Express embutido em aplicações de linha de negócio também manda alerta por Database Mail — e é justamente o servidor que ninguém lembra de checar.
+
+## O que fazer: trocar a rota, não o perfil
+
+Não há um "ligar OAuth no Database Mail". A correção é mudar a rota de envio. As opções:
+
+| Rota | Como fica no Database Mail | Para quem serve | Pegadinha |
+| --- | --- | --- | --- |
+| **Conector para o MX do tenant** | Servidor `<tenant>.mail.protection.outlook.com`, porta 25, sem usuário (anônimo), SSL ligado | Interno e externo | Precisa de IP público fixo, conector de entrada que confie nele, ajuste de SPF e porta 25 de saída liberada |
+| **High Volume Email (HVE)** | Servidor `smtp.hve.mx.microsoft`, porta 587, Basic auth com a conta HVE, SSL ligado | Só interno | Serve para alertas aos seus próprios DBAs; sem Sent Items; Security Defaults bloqueia |
+| **Relay interno** | Servidor = relay na sua LAN, porta 25 ou 587, anônimo, com o IP do SQL Server na lista de confiança | Interno e externo | É mais uma coisa para manter — mas um único lugar para todos os servidores, copiadoras e appliances |
+| **SMTP de terceiro** | Host do provedor, porta 587, Basic auth com chave de API, SSL ligado | Interno e externo | O e-mail sai do seu tenant: SPF/DKIM do domínio, sem Sent Items nem journaling |
+
+Para a maioria dos ambientes de um só tenant, onde os alertas vão só para gente de dentro, HVE ou conector são o caminho mais rápido. Quem administra dezenas de instâncias em clientes diferentes costuma preferir o conector ou o relay interno, para não ter uma senha por servidor para manter viva.
+
+## A troca sem tocar em nada que já funciona
+
+A boa notícia: se você mantiver o **nome do perfil** e trocar só a conta por trás dele, SQL Agent, maintenance plans e todos os `sp_send_dbmail` continuam funcionando sem nenhuma edição. O passo a passo, em T-SQL:
+
+```sql
+-- 1. nova conta (sem @username = anônima; com @username/@password para HVE ou provedor)
+EXEC msdb.dbo.sysmail_add_account_sp
+     @account_name    = N'M365 connector',
+     @email_address   = N'[email protected]',
+     @display_name    = N'SQL01 alerts',
+     @mailserver_name = N'contoso-com.mail.protection.outlook.com',
+     @port            = 25,
+     @enable_ssl      = 1;
+
+-- 2. colocar a conta nova em primeiro no perfil que o SQL Agent já usa
+EXEC msdb.dbo.sysmail_add_profileaccount_sp
+     @profile_name = N'DBA Alerts', @account_name = N'M365 connector', @sequence_number = 1;
+
+-- 3. depois de testar, desvincular a conta antiga de Basic auth
+EXEC msdb.dbo.sysmail_delete_profileaccount_sp
+     @profile_name = N'DBA Alerts', @account_name = N'Office365';
+```
+
+Dois detalhes que derrubam a troca mesmo com a rota certa:
+
+- **TLS 1.2.** O Exchange Online só aceita TLS 1.2 ou superior. Builds antigos do SQL Server em Windows antigo podem falhar no handshake STARTTLS mesmo com a rota certa — se o log mostrar erro de TLS, habilite o TLS 1.2 para .NET no servidor e atualize o SQL Server antes de culpar o conector.
+- **Direct send** (anônimo direto para o MX, sem conector) funciona só para destinatários internos — e muitos tenants já ativam o Reject Direct Send. Não confie nele sem checar.
+
+## Plano de teste antes do prazo
+
+1. Envie um teste simples e confirme em `sysmail_allitems`:
+
+```sql
+EXEC msdb.dbo.sp_send_dbmail @profile_name = N'DBA Alerts',
+     @recipients = N'[email protected]', @subject = N'Database Mail test', @body = N'test';
+
+SELECT TOP (5) mailitem_id, sent_status, sent_date
+FROM msdb.dbo.sysmail_allitems
+ORDER BY mailitem_id DESC;
+```
+
+2. Teste o caminho do operador, que é o que o SQL Agent usa: `EXEC msdb.dbo.sp_notify_operator @profile_name = N'DBA Alerts', @name = N'DBA Team', @subject = N'Operator test', @body = N'test';`
+3. Force uma falha real num job de teste com a notificação de falha ligada e confirme que o e-mail chega.
+4. Se a rota permite destinatário externo, envie para fora também e confira o rastreamento no Exchange admin center.
+5. Só depois de tudo funcionando: remova a conta antiga, desabilite o SMTP AUTH na caixa de correio que ela usava e troque a senha dela.
+
+## Fechamento
+
+Esse é um daqueles problemas em que o prazo é conhecido, a correção é simples e o sintoma é a ausência de sintoma. O custo de checar é uma query em `sysmail_help_account_sp`; o custo de não checar é descobrir em janeiro que os alertas de dezembro nunca chegaram.
+
+Se você usa Database Mail com Microsoft 365, vale rodar a checagem agora, escolher a rota e testar antes do fim do mês — enquanto ainda dá para errar com calma.
+
+## Fontes
+
+- Microsoft Tech Community (Exchange Team) — "Updated Exchange Online SMTP AUTH Basic Authentication Deprecation Timeline", 27 jan. 2026: https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835
+- Microsoft Learn — "How to set up a multifunction device or application to send email using Microsoft 365" (conector, HVE e relay): https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365
+- ScanRelay — "SQL Server Database Mail and SQL Agent alerts after Microsoft 365 Basic auth is off" (guia prático com os cheques em `sysmail_help_account_sp`, o erro 5.7.139/5.7.30 e a troca de conta por T-SQL; publicado 07/12/2026): https://scanrelay.infinihash.com/guides/sql-server-database-mail-microsoft-365-basic-auth
