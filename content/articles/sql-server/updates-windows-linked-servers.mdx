@@ -1,0 +1,103 @@
+---
+title: "Update do Windows deixando conexões de linked server abertas no SQL Server"
+description: "Os updates cumulativos de outubro de 2026 fazem conexões de linked server via OLE DB ficarem abertas depois da query — o update de novembro não corrigiu, mas o de 8 de dezembro de 2026 sim. Como saber se você está afetado e o que fazer."
+date: "2026-12-05"
+category: "SQL Server"
+tags:
+  - SQL Server
+  - Linked Server
+  - Windows Update
+  - KB5126646
+  - KB5135566
+  - KB5134635
+  - OLE DB
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+Se o seu SQL Server ficou mais lento nas últimas semanas e você usa linked server para Oracle ou PostgreSQL, pode não ser coincidência — e pode não ser o banco. A Microsoft confirmou que os updates cumulativos do Windows de 13 de outubro de 2026 em diante deixam conexões de linked server abertas depois que a query termina. Elas se acumulam, e o servidor degrada com o tempo.
+
+Antes de sair reiniciando serviço ou culpando a query: o problema é bem específico, e vale entender o escopo antes de agir.
+
+## O que está acontecendo
+
+Depois de instalar os updates cumulativos liberados em 13 de outubro de 2026 (KB5126646) ou posteriores, conexões criadas por queries de linked server podem não fechar quando a query termina. Cada query nova deixa mais uma conexão aberta no banco externo — mesmo sem nenhuma query de linked server rodando no momento.
+
+A Microsoft confirmou o problema em 11 de novembro, no Windows release health dashboard, e o descreve assim:
+
+> "Connections created by SQL Server linked server queries might remain open after the queries complete."
+
+O ponto importante é o escopo: isso afeta **linked servers que usam provedores OLE DB para acessar bancos externos**. Oracle e PostgreSQL estão entre os exemplos que a Microsoft cita como afetados. Não é uma lentidão generalizada em todo workload de SQL Server — é esse mecanismo específico, com conexões se acumulando do lado do banco externo.
+
+## Quem está no alcance
+
+Segundo a Microsoft, as versões afetadas incluem:
+
+- Windows 11, versões 23H2, 24H2, 25H2 e 26H1
+- Windows 10 Enterprise LTSC 2019
+- Windows Server 2025, 2022, 2019, 2016, 2012 R2 e 2012
+
+Ou seja: praticamente todo servidor Windows com suporte ativo que recebeu o update de outubro.
+
+## O update de novembro não corrigiu — o de dezembro, sim
+
+Esse é o detalhe que mais vejo sendo ignorado: o update cumulativo de novembro **não resolveu** o problema. E os updates fora de banda de 13 de novembro — KB5136490, KB5136483, KB5136489 e os equivalentes para as demais versões — ainda listam "SQL Server linked server connections might remain open" como problema conhecido, com a mesma nota: "We are working on a resolution and will provide an update in an upcoming release."
+
+A correção saiu na Patch Tuesday de **8 de dezembro de 2026**. A Microsoft marcou o problema como resolvido no Windows release health dashboard em 08/12/2026, às 10:00 PT:
+
+> "This issue was resolved by Windows updates released December 8, 2026 (KB5135566), and later."
+
+Os KBs de dezembro que trazem a correção:
+
+- **Windows 11 24H2, 25H2 e 26H2 — KB5135566** (builds 26100.10248, 26200.10248 e 26300.10248). A nota do KB diz: "[SQL Server (known issue)] Fixed: This update addresses an issue where SQL Server linked server connections might remain open after queries complete, which could cause connections to accumulate and degrade server performance over time."
+- **Windows Server 2025 — KB5134635** (OS Build 26100.34029), com a mesma nota de correção.
+
+Para as demais versões afetadas (Windows Server 2022, 2019, 2016, 2012 R2 e 2012, Windows 11 23H2 e Windows 10 Enterprise LTSC 2019), vale o mesmo: o problema foi resolvido nos updates de 8 de dezembro de 2026 e posteriores — instale o update de dezembro correspondente à sua versão.
+
+Um detalhe de escopo: o Windows 11 24H2 nas edições Home e Pro parou de receber updates mensais em 13 de outubro de 2026 — nesses casos a correção vem com a migração para 25H2 ou 26H2. As edições Enterprise e Education do 24H2 continuam recebendo updates e recebem o KB5135566 normalmente.
+
+*Atualizado em 08/12/2026, após a checagem das notas da Patch Tuesday de dezembro.*
+
+## Como saber se você está afetado
+
+Primeiro, confirme se você tem linked server com OLE DB. Se não tiver, esse problema não é o seu:
+
+```sql
+SELECT
+    name,
+    product,
+    provider,
+    data_source
+FROM sys.servers
+WHERE is_linked = 1
+ORDER BY provider, name;
+```
+
+Se a lista voltar vazia, pode fechar o artigo — não é o seu caso.
+
+Se voltar com linked servers, o sintoma é do lado do banco externo: um número crescente de conexões abertas no Oracle ou no PostgreSQL, mesmo quando nenhuma query de linked server está em execução no SQL Server. Se você monitora conexões no banco de destino, o crescimento gradual depois do update de outubro é o sinal.
+
+## O que fazer agora que a correção saiu
+
+Na ordem, do menos para o mais invasivo:
+
+1. **Instale o update de dezembro de 2026 no servidor afetado** — KB5135566 no Windows 11 24H2/25H2/26H2, KB5134635 no Windows Server 2025, ou o update de dezembro correspondente à sua versão. A Microsoft afirma que, com o update de 8 de dezembro ou posterior instalado, não é preciso usar workaround nem mitigação.
+2. **Confirme no seu ambiente antes de liberar geral.** A correção é oficial, mas o sintoma é do lado do banco externo: monitore as conexões no Oracle/PostgreSQL depois do patch e valide que elas voltam a fechar. Se o seu servidor ainda segurava o update de outubro por causa desse problema, essa é a hora de retomar o ciclo de patch — com a janela de manutenção de sempre.
+3. **Se você ainda está num build anterior a dezembro e está afetado**, a mitigação continua sendo pedir ao Suporte Microsoft para empresas — não é uma chave de registro pública nem um patch que você baixa no Catalog. Como paliativo, feche as conexões ociosas identificadas ou reinicie o serviço do SQL Server, sabendo que isso pode interromper queries e transações em andamento e que o problema volta depois de um tempo de operação. Reiniciar não resolve; só alivia — a resolução é o update de dezembro.
+
+E o que não fazer: remover só o update fora de banda de novembro não adianta, porque o problema veio do update de outubro e o de novembro é cumulativo — voltar para o KB anterior mantém o mesmo defeito.
+
+## Fechamento
+
+É um daqueles casos em que o sintoma parece problema de query ou de carga, mas a causa está no patch do sistema operacional. Se você usa linked server com Oracle ou PostgreSQL, vale checar a lista de linked servers e o comportamento das conexões — e aplicar o update de dezembro de 2026, que é o que resolve de fato. Se o seu servidor segurava updates desde outubro por causa desse problema, pode retomar o ciclo: só valide no seu ambiente antes de liberar geral.
+
+## Fontes
+
+- Microsoft Support — December 8, 2026, KB5135566 (OS Builds 26100.10248, 26200.10248 and 26300.10248) — "[SQL Server (known issue)] Fixed: This update addresses an issue where SQL Server linked server connections might remain open after queries complete": https://support.microsoft.com/help/5135566
+- Microsoft Support — December 8, 2026, KB5134635 (OS Build 26100.34029) for Windows Server 2025 — mesma nota de correção: https://support.microsoft.com/help/5134635
+- Microsoft Learn — Windows 11, version 24H2 known issues and notifications ("SQL Server linked server connections might remain open" — Resolved KB5135566, 2026-12-08): https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-24h2
+- Microsoft Learn — Windows Server 2025 known issues and notifications ("SQL Server linked server connections might remain open" — Resolved KB5134635, 2026-12-08): https://learn.microsoft.com/windows/release-health/status-windows-server-2025
+- Microsoft Support — November 13, 2026, KB5136490 (OS Build 17763.9488) Out-of-band: https://support.microsoft.com/en-us/servicing/os/windows-10/2026/11/kb5136490-windows-10-1809-update
+- Microsoft Support — November 13, 2026, KB5136483 (OS Build 22631.7714) Out-of-band: https://support.microsoft.com/en-us/servicing/os/windows-11/2026/11/kb5136483-windows-11-22h2-23h2-update
+- SQLFingers — "SQL Server Slowing Down After Windows Updates? Check Your Linked Servers.": https://www.sqlfingers.com/2026/11/sql-server-slowing-down-after-windows.html
