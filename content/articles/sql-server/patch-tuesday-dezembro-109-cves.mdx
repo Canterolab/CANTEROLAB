@@ -1,0 +1,103 @@
+---
+title: "Patch Tuesday de dezembro: 109 CVEs no SQL Server — o que olhar primeiro"
+description: "O Patch Tuesday de 08/12 trouxe 109 CVEs no SQL Server, quase o dobro de novembro. Elevação de privilégio lidera, com 26 RCEs — veja os números, os KBs por versão e por onde começar."
+date: "2026-12-09"
+category: "SQL Server"
+tags:
+  - SQL Server
+  - CVE
+  - Segurança
+  - Patch Tuesday
+published: true
+featured: false
+readingTime: "7 min"
+---
+
+O Patch Tuesday de 08/12/2026 trouxe 109 CVEs que tocam o SQL Server ou um componente próximo, nas versões 2017 a 2025. É quase o dobro das 53 correções de novembro — e o maior lote do ano para o produto, segundo o levantamento que contou esses números. Todas as entradas têm severidade Important, e nenhuma estava publicamente divulgada ou sob exploração conhecida quando o pacote saiu.
+
+Um aviso antes dos números: **109 é uma contagem de terceiros, não um número oficial da Microsoft**. É a contagem do Vinish.Dev a partir dos dados do MSRC. A própria tabela de famílias de produtos do MSRC lista 104 vulnerabilidades para o SQL Server — a diferença é metodologia (o Vinish.Dev conta também componentes próximos ao engine). Os números deste artigo seguem a contagem do Vinish.Dev; o que importa para quem opera o banco é a ordem de grandeza e a distribuição, não o dígito exato.
+
+## Os números
+
+Agrupadas pelo impacto que a Microsoft atribui a cada entrada, as 109 ficam assim:
+
+| Impacto | Quantidade |
+| --- | --- |
+| Elevação de privilégio | 48 |
+| Execução remota de código (RCE) | 26 |
+| Divulgação de informação | 25 |
+| Negação de serviço (DoS) | 8 |
+| Adulteração (tampering) | 2 |
+
+A maior nota CVSS do mês é **8.8**, compartilhada por 23 entradas. Por versão, o SQL Server 2025 é o mais atingido — a branch CU11 aparece em 100 entradas — seguido pelo 2022 (CU28, em 86), pelo 2019 (72) e pelo 2017 (68). As versões antigas compartilham boa parte do código, então muitas falhas alcançam as quatro.
+
+## O que os números significam
+
+Elevação de privilégio liderando com folga diz uma coisa direta: **a maioria dessas falhas precisa de um login válido**. O padrão das entradas de maior nota é o mesmo — um atacante que já tem uma conta consegue, pela rede, executar código ou ganhar direitos que a conta não deveria ter. A Microsoft classifica a chance de exploração dessas entradas como improvável ou menos provável.
+
+Isso desloca o risco para onde ele realmente está: contas com mais acesso do que precisam. Logins compartilhados de aplicação, contas de serviço antigas e concessões amplas de `db_owner` transformam um risco médio em um risco sério. O patch é a correção, mas revisar quem pode logar e o que pode executar reduz a exposição enquanto a janela de manutenção não chega.
+
+Os 8 DoS incluem a [CVE-2026-58648](https://canterolab.com.br/artigos/sql-server/cve-2026-58648-sql-server-dos), coberta aqui no Lab hoje: consumo descontrolado de recursos (CWE-400) que permite a um usuário com poucos privilégios derrubar o SQL Server 2022 e 2025 pela rede, CVSS 6.5.
+
+## Falhas que valem um olhar
+
+Nem toda CVE do lote merece o mesmo tempo. Algumas se destacam pelo alcance ou pelo caminho de ataque:
+
+- **CVE-2026-124234 (8.8)** — estouro de buffer no heap em replicação: quem controla um parceiro de replicação pode enviar entrada maliciosa por um link de replicação já aberto e executar código dentro do processo de replicação, sem ter conta no servidor de destino. Quem replica dados com parceiros ou entre zonas de confiança deve tratar esta primeiro.
+- **CVE-2026-133386 (7.5)** — outro estouro de buffer que leva a execução de código, com o detalhe de que a Microsoft descreve o atacante como não autorizado: nenhum login é necessário, embora a complexidade maior do ataque segure a nota em 7.5.
+- **CVE-2026-142744** — afeta o driver ODBC do SQL Server que acompanha o Windows. Um usuário que se conecta a um servidor hostil pode ter código executado no cliente — a correção chega pelos updates regulares do Windows, e o alvo aqui é o lado que conecta, não o servidor.
+- **CVE-2026-126521** — permite a um usuário local comum, num host com a extensão do Azure Arc para SQL Server, subir até SYSTEM. A Microsoft lista a build 1.1.3579.481 da extensão como a versão corrigida.
+- **CVE-2026-134102** — envolve o Integration Services: alguém com permissão para alterar os dados que um job SSIS existente processa, e para iniciar esse job, poderia executar código com a conta do job.
+
+Replicação, linked servers e pacotes SSIS merecem atenção redobrada neste lote, porque várias falhas viajam por esses caminhos. Se um parceiro de replicação ou a origem de um job fica numa rede menos confiável, priorize essas instâncias.
+
+## Os KBs por versão e branch
+
+A Microsoft mantém duas trilhas por versão: o pacote GDR (só correções de segurança) e o pacote da CU mais recente (que inclui as correções sobre a cumulative update). A tabela traz os dois, com a build resultante de cada um:
+
+| Versão | GDR (build) | CU (build) |
+| --- | --- | --- |
+| SQL Server 2025 | KB5136058 (17.0.1165.4) | CU11 KB5133577 (17.0.5075.4) |
+| SQL Server 2022 | KB5136059 (16.0.1230.4) | CU28 KB5133578 (16.0.4335.5) |
+| SQL Server 2019 | KB5136061 (15.0.2220.5) | CU32 KB5136060 (15.0.4520.7) |
+| SQL Server 2017 | KB5136063 (14.0.2160.6) | CU31 KB5136062 (14.0.3580.5) |
+
+Os KBs de 2022 e 2025 são os mesmos do artigo da CVE-2026-58648, já verificados contra as notas de release da Microsoft. Os de 2019 e 2017 foram confirmados contra a página de suporte da Microsoft para o KB5136061 (build 15.0.2220.5) e contra os registros do MSRC reproduzidos pelo VulniPulse.
+
+E vale o mesmo cuidado do artigo de hoje: **não compare a build com a branch errada**. A faixa afetada do 2022 na branch CU começa em `16.0.4003.1` — número maior que a build corrigida da GDR, `16.0.1230.4`. Uma planilha que testa todas as instâncias de 2022 contra `16.0.1230.4` marcaria uma instância CU como corrigida e estaria errada: na branch dela, a correção é `16.0.4335.5`. Primeiro combine produto e branch; depois compare os números.
+
+## O que fazer
+
+1. **Inventarie** as instâncias de 2017 a 2025 e identifique a branch de cada uma (GDR ou CU).
+2. **Aplique o update de dezembro da branch certa**, conforme a tabela acima. A Microsoft lista Windows Update, Microsoft Update Catalog e Microsoft Download Center como canais de entrega. Teste antes numa cópia fora de produção, faça backups completos e planeje a reinicialização do serviço — em availability groups, corrija as réplicas secundárias, faça o failover e depois corrija a antiga primária.
+3. **Verifique o build em execução** depois do patch, com a mesma consulta somente leitura do artigo da CVE-2026-58648:
+
+```sql
+SELECT
+    SERVERPROPERTY('ServerName')             AS instance_name,
+    SERVERPROPERTY('ProductVersion')         AS engine_version,
+    SERVERPROPERTY('ProductUpdateLevel')     AS cu_level,
+    SERVERPROPERTY('ProductUpdateReference') AS release_kb;
+```
+
+`ProductVersion` é o valor a comparar com a tabela acima. Guarde nome da instância, versão resultante e KB juntos: a aprovação de mudança mostra o que o time pretendia instalar; a resposta do engine mostra o que está rodando de fato.
+
+4. **Priorize** as instâncias replicadas e as adjacentes à internet, e revise os logins com acesso amplo — é onde o lote deste mês morde primeiro.
+5. **Atualize os clientes também**: o driver ODBC é corrigido pelo Windows Update, então máquinas de desenvolvimento e agentes de build entram na janela.
+
+## O resto do mês
+
+Duas falhas do Patch Tuesday de dezembro já estavam sob exploração quando o pacote saiu — e nenhuma das duas é do SQL Server. A CVE-2026-145693 (spoofing no Exchange Server) segue sem correção: a Microsoft mantém só a mitigação até sair o patch. A outra é conhecida aqui do Lab: a [CVE-2026-139934 no APIM Classic](https://canterolab.com.br/artigos/azure/cve-2026-139934-apim-classic), corrigida pela Microsoft em 19/11, mas com os segredos expostos ainda precisando de rotação. Quem roda Exchange ao lado do parque de SQL Server deve olhar esse patch no mesmo dia.
+
+## Fechamento
+
+Dezembro é o maior lote de segurança do ano para o SQL Server — e, ao mesmo tempo, um lote sem nenhuma falha sob ataque conhecido. Isso dá às equipes uma janela curta e calma para corrigir antes que os detalhes dessas falhas se espalhem. Comece pelas instâncias replicadas e expostas, atualize os drivers dos clientes com o Windows Update e leve cada versão suportada para a build GDR ou CU de dezembro. A pergunta útil na revisão de mudança continua a mesma do artigo de hoje: **qual build esta instância está rodando, e qual linha da tabela se aplica a ela?**
+
+## Fontes
+
+- Vinish.Dev (08/12/2026) — "December 2026 Patch Tuesday Fixes 109 SQL Server Flaws in Versions 2017 to 2025" (contagem de 109 CVEs a partir dos dados do MSRC): https://vinish.dev/sql-server-december-2026-security-updates-109-cves
+- Microsoft Security Response Center — "December 2026 Security Updates" (notas de release; a tabela de famílias de produtos lista 104 vulnerabilidades para o SQL Server): https://msrc.microsoft.com/update-guide/releaseNote/2026-Dec
+- Microsoft Support — "KB5136061 - Description of the security update for SQL Server 2019 GDR: December 8, 2026" (build 15.0.2220.5): https://support.microsoft.com/en-us/servicing/sql/sql-server-2019/general-distribution-release/kb5136061-december-2026
+- VulniPulse — "CVE-2026-124234: Microsoft SQL Server Remote Code Execution" (KBs e builds corrigidas por versão, a partir do MSRC): https://vulnipulse.com/advisories/microsoft-cve-2026-124234
+- CanteroLab — "CVE-2026-58648: o DoS que derruba o SQL Server pela rede" (KBs de 2022/2025 e a armadilha GDR vs CU): https://canterolab.com.br/artigos/sql-server/cve-2026-58648-sql-server-dos
+- CanteroLab — "CVE-2026-139934: o patch do APIM Classic não revoga os segredos expostos": https://canterolab.com.br/artigos/azure/cve-2026-139934-apim-classic
