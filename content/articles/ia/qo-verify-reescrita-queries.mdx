@@ -1,0 +1,68 @@
+---
+title: "QO-Verify: o otimizador do SQL Server provando que a reescrita do LLM não mudou o resultado"
+description: "Um LLM pode reescrever sua query para rodar mais rápido — e mudar o resultado sem você perceber. O paper do CIDR 2026 usa o próprio otimizador do SQL Server para provar a equivalência, sem executar contra os dados reais."
+date: "2026-12-07"
+category: "IA"
+tags:
+  - IA
+  - SQL Server
+  - LLM
+  - Otimizador
+  - Reescrita de queries
+published: false
+featured: false
+readingTime: "5 min"
+---
+
+Um LLM reescreveu sua query e ela ficou mais rápida. Ótimo — até você descobrir que o resultado mudou. Não é um erro de sintaxe, não é um timeout: é a mesma query, com outra resposta, silenciosamente.
+
+Esse é o problema que o paper de Vivek Narasayya e Surajit Chaudhuri, apresentado no CIDR 2026, ataca de frente: reescritas por LLM prometem muito em benchmarks, mas ninguém consegue garantir que a query reescrita devolve exatamente o mesmo resultado que a original. E sem essa garantia, nenhum DBA vai aplicar uma reescrita gerada por modelo em produção.
+
+## O problema não é a velocidade, é a confiança
+
+Reescrever query é uma das ferramentas clássicas de tuning: o DBA (ou o desenvolvedor) transforma uma query mal formulada numa forma equivalente que o motor executa melhor. O LLM faz isso bem — ele propõe reescritas criativas, que as regras fixas do otimizador nem sempre encontram, e os trabalhos recentes mostram ganhos significativos em benchmarks.
+
+O problema está no "equivalente". O LLM não garante equivalência semântica. Rodar a original e a reescrita num punhado de dados de teste e comparar os resultados ajuda, mas não prova nada: os dados de teste podem simplesmente não conter o caso em que as duas divergem. É o mesmo problema da série de Text-to-SQL aqui do Lab, só que ao contrário — lá o LLM gera o SQL a partir da pergunta em português; aqui ele reescreve um SQL que já existe. Nos dois casos, "rodou e deu o mesmo resultado no teste" não é prova.
+
+Segundo o resumo do paper, essa verificação é hoje o maior impedimento para a adoção prática da reescrita por LLM.
+
+## A ideia: usar o otimizador como verificador
+
+A proposta, chamada QO-Verify nos trabalhos que a citam, é inverter o problema: em vez de construir um provador separado, usar as capacidades que o próprio otimizador do SQL Server já tem.
+
+A intuição é simples de explicar e difícil de executar. O otimizador explora um espaço de expressões lógicas aplicando transformações que preservam a semântica — cada regra de reescrita que ele conhece é, por construção, uma transformação que não muda o resultado. Se você pegar a query original e a query reescrita, deixar o otimizador explorar o espaço de cada uma e encontrar uma expressão lógica comum aos dois espaços, as duas queries são equivalentes: existe um caminho de transformações que preservam o significado ligando uma à outra.
+
+Isso tem duas consequências práticas importantes:
+
+- **Não precisa executar contra os dados reais.** A verificação é sobre a estrutura lógica das queries, não sobre uma amostra de linhas. É por isso que o método é descrito como sólido (*sound*) — quando ele diz que são equivalentes, a garantia vem das regras do otimizador, não de um teste que passou.
+- **É só um lado da moeda.** Se os espaços não se encontram, o método não prova que as queries são diferentes — só que ele não conseguiu provar que são iguais. Uma reescrita correta pode ficar sem verificação, e aí volta a decisão para o humano. É uma verificação que confirma, não que refuta.
+
+## O que o paper realmente avaliou
+
+O trabalho faz uma avaliação empírica extensa no Microsoft SQL Server usando queries reais de bancos corporativos privados, além de queries de benchmark — ou seja, não é só TPC-H e TPC-DS. A conclusão do resumo é contida: a reescrita por LLM "mostra promessa mesmo em queries do mundo real", e a técnica de verificação é apresentada como sólida e eficiente.
+
+O que o resumo **não** traz — e este artigo não vai inventar — são números de speedup, taxas de acerto ou a lista de modelos usados. Mas dois trabalhos posteriores que citam o QO-Verify convergem no mesmo número de cobertura, e um deles traz o denominador: o EquiTrace (arXiv:2610.30100, §2.3) relata aproximadamente 37% das reescritas geradas por LLM verificadas, e o CertOpt (PVLDB 19(1), 2027, §9) relata os mesmos ~37% em mais de 3.100 reescritas candidatas — e, no recorte TPC-DS, 35% de cobertura, com os verificadores SMT da época sem conseguir verificar nenhuma reescrita LLM desse benchmark. Fica aqui como ordem de grandeza lida por terceiros, não como dado do CIDR: o texto completo do paper ainda não está disponível publicamente — conferido em 09/12/2026, a página do CIDR traz só o resumo.
+
+Há ainda um segundo achado, que interessa a quem constrói otimizadores: as reescritas do LLM funcionam como fonte de regras de transformação que faltam no otimizador. Quando o modelo encontra uma reescrita boa que o otimizador não encontraria sozinho, ali pode estar uma regra que vale a pena incorporar. O paper apresenta algumas dessas regras identificadas na avaliação.
+
+## O que isso muda para você, hoje
+
+Nada para instalar, nada para ligar no SQL Server: **isso é pesquisa, não recurso lançado**. Não há versão do SQL Server com QO-Verify, nem download, nem comando para rodar. O valor do paper, para quem trabalha com SQL Server e IA, é outro:
+
+1. **Trate reescrita de LLM como sugestão, não como otimização aplicada.** O fluxo certo continua sendo: LLM propõe, você compara plano e resultado, e só então decide. A automação desse fluxo depende exatamente da camada de verificação que o paper propõe.
+2. **"Deu o mesmo resultado no teste" não basta.** Se você usa LLM para reescrever query — ou para gerar SQL, como na série Text-to-SQL — o teste por execução é um filtro, não uma prova. A direção da pesquisa é clara: a verificação precisa vir do motor, não da amostra.
+3. **O otimizador pode virar verificador.** A ideia de reaproveitar o memo do otimizador como prova de equivalência é reutilizável: qualquer ferramenta que gere SQL pode, em tese, pedir ao otimizador para confirmar que não mudou o sentido da query antes de aplicar a mudança.
+
+## Fechamento
+
+A reescrita por LLM só vira ferramenta de produção quando a equivalência deixar de ser um ato de fé. O QO-Verify não resolve tudo — ele confirma só uma parte das reescritas, e não refuta as demais — mas aponta o caminho: o verificador não precisa ser um provador externo complicado; pode ser o próprio otimizador, com as regras que ele já conhece. É a mesma lição da série Text-to-SQL: gerar SQL é fácil, confiar no SQL gerado é o trabalho.
+
+Vou atualizar este artigo quando o paper completo do CIDR estiver disponível para conferir os números da avaliação direto na fonte.
+
+## Fontes
+
+- CIDR 2026 — "Leveraging Query Optimizers to Verify the Soundness of LLM-based Query Rewrites for Real-World Workloads, and More", Vivek Narasayya e Surajit Chaudhuri (resumo; texto completo não disponível publicamente até 09/12/2026): https://vldb.org/cidrdb/2026/leveraging-query-optimizers-to-verify-the-soundness-of-llm-based-query-rewrites-for-real-world-workloads.html
+- CIDR 2026 — Sessão 3: Text-to-SQL, Agents, LLMs, Oh My! (listagem dos autores): https://www.vldb.org/cidrdb/
+- Emergent — "Verified LLM Query Rewriting for Microsoft SQL Server" (resumo secundário; surfaced no Hacker News em 05/12/2026, sem números de benchmark): https://emergent.sh/news/verified-llm-query-rewriting-microsoft-sql
+- EquiTrace (arXiv:2610.30100) — §2.3 relata que o QO-Verify verifica aproximadamente 37% das reescritas geradas por LLM na sua avaliação (sem denominador informado); usado aqui apenas para a ordem de grandeza, com a ressalva acima: https://arxiv.org/html/2610.30100v1
+- CertOpt (Ghosh e Vittamsetti, PVLDB 19(1), 2027, §9) — relata os mesmos ~37% de cobertura do QO-Verify, agora com o denominador: mais de 3.100 reescritas candidatas; e 35% no recorte TPC-DS, com verificadores SMT sem verificar nenhuma reescrita LLM desse benchmark: https://raw.githubusercontent.com/subhaskghosh/certopt/874e890f2780b29c3cd43f2f6305d9aee6f9c05e/CertOpt-%20Certifying%20SQL%20Rewrites%20via%20Counterexample-Guided%20Synthesis.pdf
