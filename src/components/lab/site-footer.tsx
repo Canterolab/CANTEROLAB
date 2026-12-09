@@ -48,6 +48,9 @@ export function SiteFooter({ editorias }: { editorias: NavItem[] }) {
             <li>
               <Link href="/contato">Contato</Link>
             </li>
+            <li>
+              <Link href="/privacidade">Privacidade</Link>
+            </li>
           </ul>
         </div>
         <div>
