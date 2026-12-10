@@ -1,0 +1,67 @@
+---
+title: "Muse Ember 1.1: o modelo pequeno da Meta que bate o Haiku 5.5 por US$ 0,08 a tarefa — e está grátis até 15/12"
+description: "O Muse Ember 1.1 (08/12) é o modelo mais barato da Meta para o trabalho repetido dos agentes: índice 41 e US$ 0,077 por tarefa, contra US$ 0,411 do Haiku 5.5. Grátis até 15/12 — mas a alucinação subiu para 24,2%."
+date: "2026-12-10"
+category: "IA"
+tags:
+  - IA
+  - Meta
+  - Muse Ember
+  - Agentes
+  - LLM
+published: false
+featured: false
+readingTime: "5 min"
+---
+
+A Meta lançou em 08/12 o Muse Ember 1.1, a segunda versão do menor modelo da família Muse — e o número que importa não é o tamanho, é o custo por tarefa: **US$ 0,077** no índice do Artificial Analysis, contra US$ 0,136 do Ember 1.0 e **US$ 0,411 do Claude Haiku 5.5**. O modelo está **grátis na Meta Model API até 15/12** (23h59 no horário do Pacífico), e depois passa a custar US$ 0,07 por milhão de tokens de entrada e US$ 0,35 por milhão de tokens de saída.
+
+A ideia da Meta é explícita: Ember não é o modelo que planeja. É o operário do agente — o que executa centenas de vezes por sessão as subtarefas de código, as chamadas de ferramenta, o roteamento e a extração de documentos, enquanto um modelo maior (o Muse Wonder, na família) fica com o planejamento. Para quem constrói agentes, é aí que o custo mora.
+
+## Os números — e de quem eles são
+
+Todos os números abaixo vêm da tabela publicada pela Meta no lançamento, com as linhas marcadas AA rodadas pelo Artificial Analysis — ou seja, são números do fabricante, com verificação independente só nas linhas AA. Não rodei o modelo aqui, então este artigo não traz medição própria.
+
+| Benchmark | Ember 1.1 | Ember 1.0 | Claude Haiku 5.5 | GPT-6 Luna |
+| --- | --- | --- | --- | --- |
+| Artificial Analysis Intelligence Index | 41 | 36 | 37 | 28 |
+| Custo por tarefa (AA) | US$ 0,077 | US$ 0,136 | US$ 0,411 | US$ 0,152 |
+| Terminal-Bench 4.1-AA | 54,0 | 41,9 | 33,3 | 12,6 |
+
+O salto maior está no Terminal-Bench, que mede tarefas reais de terminal — 54,0 contra 33,3 do Haiku 5.5. No índice geral do Artificial Analysis, o Ember 1.1 fica em 41, acima dos 37 do Haiku 5.5 e dos 28 do GPT-6 Luna.
+
+Mas "bate o Haiku" precisa do asterisco honesto: **não é em tudo**. No FrontierCode 2.0.1-AA, que avalia tarefas reais de engenharia pelo critério de o código poder ser mergeado, o Haiku 5.5 continua na frente — 34,9 contra 29,7 do Ember 1.1. E há uma regressão que a própria tabela do Artificial Analysis expõe: no AA-Omniscience, a taxa de alucinação subiu de **17,4% no Ember 1.0 para 24,2% no 1.1**. O modelo tenta responder mais perguntas — e erra mais ao tentar. Para subtarefa de agente com verificação depois, isso pode não importar; para resposta direta ao usuário, importa muito.
+
+## O que mudou na 1.1
+
+Segundo a Meta, três coisas:
+
+- **Mais esperto no trabalho de agente.** Mais workflows de negócio concluídos até o fim, melhor leitura de documentos longos e de detalhes visuais finos, e melhor desempenho em subtarefas de código.
+- **Mais barato.** Preço por token 30% abaixo do Ember 1.0, leitura de cache 50% mais barata (US$ 0,002 por milhão de tokens), e fim do adicional de contexto longo — o preço é o mesmo em toda a janela de contexto.
+- **Contexto maior.** Janela de **1.048.576 tokens** de entrada e até 524.288 tokens de saída. Com 256K tokens de contexto, a Meta diz que o custo por token gerado fica parecido com o do Ember 1.0 com 48K.
+
+O modelo é multimodal — aceita texto, imagem, áudio e vídeo — e os pesos **não são públicos**: ele é acessado como modelo hospedado, pela Meta Model API ou por parceiros de nuvem. O ID do modelo na API é `muse-ember-1.1`, e no OpenRouter há endpoint gratuito em `meta/muse-ember-1.1:free` (com rate limit).
+
+## Como testar de graça — e o limite
+
+O período gratuito vale na Meta Model API de 08/12 até **23h59 (Pacífico) de 15/12**, com limite de 150 requisições e 3.000.000 de tokens por minuto. No OpenRouter, o endpoint gratuito também existe, com limites próprios de requisição por minuto e por dia.
+
+O prazo é o ponto: faltam 5 dias. Se a ideia é comparar o Ember 1.1 com o que você já usa para subtarefas de agente, o teste é agora — depois do dia 15, o mesmo uso passa a ser cobrado, ainda que barato.
+
+## E o Qwen4 e o Nemotron?
+
+Na linha dos artigos do Lab sobre modelos para rodar e medir: o Ember 1.1 é um caso diferente dos dois. O Qwen4-35B-A3B e o Nemotron-Cascade-14B são modelos abertos, com pesos para baixar e rodar no Ollama — o Ember 1.1 é fechado e hospedado. Não dá para baixar, não dá para rodar local, e não dá para medir latência na sua máquina.
+
+O que ele permite medir, de graça até 15/12, é outra coisa: **quanto custa, em dinheiro e em acerto, delegar as subtarefas repetidas do agente a um modelo pequeno**. É o experimento certo para quem está desenhando um agente como o Edgar — planeja com um modelo grande, executa o volume com um pequeno — e quer o número real antes de decidir a arquitetura.
+
+## Fechamento
+
+O Ember 1.1 não é o modelo mais inteligente do mercado, e a Meta nem tenta vender isso. É o modelo mais barato por tarefa que já passou o Haiku 5.5 no índice geral — com a ressalva de que alucina mais e perde no benchmark de engenharia real. Para o trabalho repetido dos agentes, onde cada chamada é verificada e o custo se multiplica por centenas, essa é exatamente a troca que vale testar. E o teste é grátis até segunda-feira.
+
+## Fontes
+
+- Meta — "Muse Ember 1.1: Pushing the Intelligence-Efficiency Frontier" (post de lançamento, 08/12): https://research.meta.ai/blog/muse-ember-1-1
+- Meta — página do modelo Muse Ember: https://dev.meta.ai/models/muse-ember
+- Meta — preços e limites da Model API: https://dev.meta.ai/docs/pricing-rate-limits
+- Artificial Analysis — Intelligence Index e custo por tarefa, reproduzidos pela Meta no lançamento
+- Resumo verificado em 10/12 contra as páginas da Meta e do Artificial Analysis via synexa.ai, dev.to e aitopic.com — o post original da Meta não pôde ser aberto diretamente nesta checagem, então os números de benchmark são citados como publicados pela Meta, não como medição própria.
