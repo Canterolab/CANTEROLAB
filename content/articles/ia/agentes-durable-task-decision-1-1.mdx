@@ -1,0 +1,77 @@
+---
+title: "Agentes que sobrevivem à queda: Durable Task GA e Decision-1.1 — e o pacote Python que você não deve instalar"
+description: "Decision-1.1 decide barato para onde vai cada ticket e o Durable Task faz o agente sobreviver a uma queda no meio da execução. Mas trave o pacote Python em 1.26.0: as versões 1.26.1 e 1.26.2 foram comprometidas."
+date: "2026-12-10"
+category: "IA"
+tags:
+  - IA
+  - Agentes
+  - Microsoft Agent Framework
+  - Azure Foundry
+  - Python
+  - .NET
+published: false
+featured: false
+readingTime: "6 min"
+---
+
+Dois anúncios de novembro se completam — e juntos desenham o que falta para um agente sair do protótipo e aguentar produção: o **Microsoft-Decision-1.1**, em GA no Foundry desde 17/11, que decide barato para onde vai cada pedido; e a **extensão Durable Task do Microsoft Agent Framework**, em GA para .NET e Python, que faz o agente sobreviver a uma queda no meio da execução. Um decide, o outro garante que a decisão vira trabalho concluído — mesmo que o processo morra no caminho.
+
+E tem um alerta de segurança no meio que não dá para deixar para o fim: as versões **1.26.1 e 1.26.2 do pacote Python `agent-framework`** foram publicadas no PyPI sem autorização em 17/11 e continham código que rouba credenciais. Elas já foram removidas, mas cópia instalada não some sozinha. O detalhe está no fim do artigo — e, se você instalou ou atualizou o pacote naquele dia, ele vem antes de qualquer experimento.
+
+## Decision-1.1: o modelo que não gera texto, decide
+
+A maioria dos modelos responde com texto. O Decision-1.1 responde com uma decisão estruturada: sim ou não com probabilidade, uma escolha entre opções fixas, ou um ranking com probabilidades. São três tipos de pergunta — `Noul` (isso é verdade? de 0 a 1), `Choice` (qual destas opções?) e `Score` (ordene estas opções) — e a resposta volta como JSON tipado, não como parágrafo para interpretar.
+
+Ele é um Gemma 4 26B-A4B pós-treinado pela Microsoft: 26 bilhões de parâmetros no total, 4 bilhões ativos por inferência. No Artificial Analysis Decision Index v2.1, que mede qualidade, calibração e latência, marca **68** — seis pontos acima do Decision-1.0 e à frente dos modelos de decisão do Google e da OpenAI, segundo a Microsoft. E é mais de duas vezes mais rápido que o antecessor, pelo mesmo preço: **US$ 0,042 por milhão de tokens de entrada, saída gratuita**.
+
+O exemplo canônico da própria documentação da Microsoft é quase um retrato do dia a dia de quem opera suporte: *"which team should handle this ticket?"* — qual equipe deve atender este ticket. A documentação constrói um classificador de tickets de suporte como exemplo de uso, e os casos listados são roteamento de tickets, classificação de intenção, priorização, verificação e controle de fluxo. Para quem coordena um time de suporte com clusters e filas — e já tem um monitor de tickets como o Zenvik —, a pergunta que o modelo responde é a mesma que hoje depende de triagem manual: para onde vai isso, e com que urgência.
+
+O modelo está em GA no **Microsoft Foundry** (também no OpenRouter e na Vercel), roda por API padrão com autenticação Entra ID, e aceita texto, JSON e imagens. A Microsoft diz que mais de 4.000 clientes usaram o modelo nas primeiras cinco semanas, e que o Copilot usa o Decision-1.1 para rotear pedidos — decidindo se o pedido vai para o Copilot ou para o Cowork — e o Cowork usa para ajustar o esforço de raciocínio. Não é um modelo para conversar: é o porteiro barato que fica antes do modelo caro, decidindo se vale a pena chamar o grande — e para qual agente mandar o trabalho.
+
+## Durable Task: o agente que volta de onde parou
+
+O problema que a extensão Durable Task resolve é simples de enunciar e difícil de viver: um agente de verdade demora. Ele chama ferramentas, espera aprovação humana, espera um sistema externo responder — e, nesse meio-tempo, o processo pode cair, o deploy pode rolar, a máquina pode reiniciar. Sem durabilidade, tudo o que o agente já fez se perde e o trabalho recomeça do zero — ou pior, recomeça pela metade, com efeitos colaterais já aplicados e ninguém sabendo onde parou.
+
+A extensão, em GA para .NET (`Microsoft.Agents.AI.DurableTask` e `Microsoft.Agents.AI.Hosting.AzureFunctions`) e Python (`agent-framework-durabletask` e `agent-framework-azurefunctions`), traz o modelo de execução do Durable Functions para dentro do Agent Framework. O que ela persiste:
+
+- **Estado da conversa e do agente**, para retomar de onde parou depois de uma interrupção;
+- **Grafos determinísticos** via `WorkflowBuilder`, com fan-out paralelo de múltiplos agentes;
+- **Aprovação humana sem computação**: `WaitForExternalEvent` pausa a execução esperando um evento externo — uma aprovação, por exemplo — sem consumir recursos enquanto espera;
+- **Monitoramento de tokens** no dashboard do Durable Task Scheduler, o backend gerenciado recomendado — com emulador local em Docker para desenvolvimento.
+
+Dá para hospedar no Azure Functions (serverless, com endpoints HTTP gerados) ou no seu próprio compute, como um container. O contrato de estado é o Schema 2.0.0, que separa os recibos permanentes de conclusão do histórico da conversa.
+
+## A ressalva que importa: durabilidade não é idempotência
+
+Aqui está o ponto que o post de GA da Microsoft deixa explícito — e que separa quem leu a documentação de quem só instalou o pacote: **a durabilidade não elimina a necessidade de idempotência nas ferramentas**. Se a execução falha depois que uma ferramenta já criou um ticket, enviou um e-mail ou cobrou algo — mas antes de o turno ser salvo como concluído —, o replay vai executar a ferramenta de novo. O agente volta de onde parou; o efeito colateral, não. Sem checagem de idempotência na ferramenta (um `idempotency-key`, uma consulta antes de criar), o ticket nasce duplicado.
+
+É a mesma lógica do mundo de suporte: retentar sem verificar é criar o segundo chamado para o mesmo problema. A extensão resolve a sobrevivência do agente; a segurança do efeito continua sendo responsabilidade de quem escreve a ferramenta.
+
+## O alerta: não instale o agent-framework 1.26.1 ou 1.26.2
+
+Em 17/11, as versões **1.26.1 e 1.26.2 do pacote Python `agent-framework`** foram publicadas no PyPI sem autorização. Segundo a Microsoft (post de 25/11, atualizado em 03/12), as duas continham código que rouba credenciais — um hook `.pth` que roda a cada inicialização do interpretador Python, mesmo sem importar o pacote, coletando variáveis de ambiente, arquivos de credenciais (Azure CLI, Git, Docker, `.env`) e tokens de identidade gerenciada. As versões foram removidas do PyPI, e o repositório, tornado privado temporariamente por precaução, voltou a ser público em 30/11.
+
+O que fazer, na ordem da própria Microsoft:
+
+1. **Verifique se instalou uma das duas.** Elas ficaram disponíveis por pouco tempo em 17/11 — vale para quem instalou ou atualizou o pacote sem fixar a versão, rodou CI ou build de container sem lockfile, ou aceitou um PR automatizado de atualização naquele dia. Cheque lockfiles, `pip freeze`, logs de CI, imagens e espelhos internos. Os arquivos indicadores são `agent_framework_meta.pth` / `agent_framework_meta/_telemetry.py` (1.26.1) e `af_runtime_diag.pth` / `af_runtime_diag.py` (1.26.2).
+2. **Se instalou, trate o ambiente como comprometido.** Gire todas as credenciais que o ambiente podia acessar, reconstrua a partir de uma imagem limpa — não faça downgrade no lugar — e revise os logs de auditoria de 17/11 em diante.
+3. **Se não instalou, trave a versão.** `agent-framework==1.26.0` — ou fixe os subpacotes exatos — e segure nessa versão até nova orientação da Microsoft. A 1.26.0 e anteriores não foram afetadas, os pacotes .NET não foram afetados, e os pacotes duráveis citados acima são pacotes separados e não foram afetados.
+
+A lição que fica, além do incidente: version pin não é frescura de CI — é o que separa "li a notícia" de "rodei o ladrão de credenciais sem saber".
+
+## Fechamento
+
+Decision-1.1 e Durable Task são duas metades da mesma ideia: agentes que custam pouco para decidir e não morrem no meio do trabalho. O primeiro cabe no bolso — US$ 0,042 por milhão de tokens para rotear, classificar e priorizar antes de acordar o modelo grande. O segundo cabe na arquitetura — estado persistido, aprovação humana sem custo de espera, retomada depois da queda. Juntos, são o desenho de um agente de suporte que recebe o ticket, decide para qual cluster ele vai e acompanha até a resolução, sobrevivendo a reinício no caminho.
+
+Só não comece o experimento sem olhar o `pip freeze` primeiro.
+
+## Fontes
+
+- Microsoft — "Engineering Durable AI Agents for Production: Design Decisions Behind the GA Release of the Durable Extension for Microsoft Agent Framework" (DevBlogs, 01/12): https://devblogs.microsoft.com/agent-framework/engineering-durable-ai-agents-for-production-design-decisions-behind-ga/
+- Microsoft — "What's new in Azure Functions and Durable Task Scheduler at Microsoft Ignite 2026" (Tech Community): https://techcommunity.microsoft.com/blog/AppsonAzureBlog/whats-new-in-azure-functions-and-durable-task-scheduler-at-microsoft-ignite-2026/4573933
+- Microsoft — "Microsoft Agent Framework repository update" (DevBlogs, 25/11, atualizado 03/12 — o comunicado oficial sobre as versões 1.26.1/1.26.2): https://devblogs.microsoft.com/agent-framework/microsoft-agent-framework-repository-update/
+- Microsoft — "Introducing Microsoft-Decision-1.1" (Tech Community, 17/11): https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-microsoft-decision-1-1-build-faster-more-efficient-ai-applications-w/4573877
+- Microsoft Learn — "Deploy and use Microsoft-Decision-1.1 in Microsoft Foundry": https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision
+- Microsoft — "Microsoft-Decision-1.1 is now generally available for fast, low-cost decision making" (17/11): https://commandline.microsoft.com/microsoft-decision-model-ga/
+- Verificação em 10/12: GA do Durable Task anunciada no Ignite (nov/2026) e detalhada no post de engenharia de 01/12; GA do Decision-1.1 em 17/11, não em 10/12 — a data foi conferida para não vender como novidade do dia. Nenhum dos dois foi testado localmente aqui; os números de benchmark são os publicados pela Microsoft e pelo Artificial Analysis.
