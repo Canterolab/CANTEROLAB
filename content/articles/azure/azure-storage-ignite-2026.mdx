@@ -1,0 +1,81 @@
+---
+title: "Azure Storage no Ignite: Blob Turbo, RDMA e Managed Lustre — e o que já dá pra usar"
+description: "No Ignite 2026, o Azure Storage virou memória para IA: Blob Turbo em preview com SSD na conta GPv2, Blob over RDMA até 6x mais rápido e Lustre até 120 PiB — e os itens em GA que já resolvem problema real."
+date: "2026-12-10"
+category: "Azure"
+tags:
+  - Azure
+  - Azure Storage
+  - Blob
+  - Ignite
+published: false
+featured: false
+readingTime: "5 min"
+---
+
+O Azure Storage foi uma das áreas mais movimentadas do Ignite 2026, e o post de 09/12 dos líderes do serviço, Maneesh Sah e Aung Oo, reúne os anúncios num lugar só. O pitch da Microsoft é que o storage está virando "a memória da IA" — isso é marketing. O conteúdo prático é uma lista longa de recursos, cada um num estágio diferente. O estágio importa, então este artigo separa o que já está em GA do que ainda é preview — e os números da Microsoft do que foi medido por terceiros.
+
+Um aviso antes de qualquer número: **todos os números de performance abaixo são da Microsoft, de testes internos, demos ou metas de projeto. Nenhum foi verificado de forma independente.** O post não traz lista de regiões, tabela de preços ou guia completo de configuração — então nada disso é inferido aqui.
+
+## Blob Turbo Tier: SSD dentro da conta que você já tem
+
+O anúncio mais direto para quem opera Blob: o Turbo Tier, em preview, coloca performance de SSD dentro de uma conta general-purpose v2 padrão. Mesma API, mesmo endpoint, mesmo namespace. O dado ativo fica em flash, e o dado que esfria desce para storage em HDD — o motor de posicionamento move os dados conforme o uso. A Microsoft diz que dados no Turbo não têm cobrança por transação, e a cobrança passa a ser por throughput.
+
+Os limites do preview, que o post de anúncio não detalha:
+
+- Vale para contas GPv2 elegíveis com redundância local (LRS), em regiões selecionadas, sujeito a capacidade — e é preciso pedir acesso.
+- Você define uma meta de capacidade Turbo, e os dados elegíveis transitam entre o Turbo e os tiers em HDD conforme o uso.
+- Uma cobertura do preview descreve o recurso como destinado a testes, não a produção.
+
+Ou seja: é candidato a piloto, não algo para mover dado de produção ainda. Num exemplo de workload de 10 PB citado na sessão do Ignite, o Turbo com as configurações padrão sairia 74% mais barato do que manter tudo em flash — número da Microsoft, para aquele exemplo. Numa demo da sessão, uma única conta chegou a 10 milhões de IOPS e 20 Tbit/s de leitura.
+
+## Blob over RDMA: o caminho direto para a GPU
+
+O segundo preview dá ao Blob um caminho direto para a memória da GPU, memória do host ou NVMe acoplado. A Microsoft chama o Blob de primeiro object store em hiperescala a suportar o NVIDIA GPU Direct Storage, construído com o cuObject da NVIDIA. Nos testes internos dela: até 95% menos CPU por gigabyte transferido e transferências até seis vezes mais rápidas. Sem hardware, baseline ou workload especificados. Combinar com o Turbo, segundo a Microsoft, ajuda ainda mais.
+
+O que isso muda na prática: hoje, alimentar GPUs com pesos de modelo e dados de treino passa por cópias e CPU no caminho. O RDMA tira o intermediário. Mas, como todo preview de performance, o número que importa é o do seu workload — e esse ainda não existe fora dos testes da Microsoft.
+
+## Azure Managed Lustre: 120 PiB e expansão sem desmontar
+
+O Lustre gerenciado agora suporta até 120 PiB num único namespace e até 2,5 TB/s — cerca de cinco vezes os limites anteriores. A **expansão online é GA**: a capacidade cresce com o file system montado. Rebalanceamento e suporte de primeira classe a AKS estão em preview. A Microsoft cita resultados do MLPerf Storage v3.0 de 642 GiB/s em escrita de checkpoint e 490 GiB/s em leitura de recuperação — e chama o primeiro de inédito em nuvem pública. Sem configuração de benchmark publicada.
+
+Para quem treina modelo no Azure, esse é o file system paralelo gerenciado que já vinha sendo usado — agora com escala maior e sem janela de manutenção para crescer.
+
+## O que já está em GA — e resolve problema de hoje
+
+A parte menos chamativa do anúncio é a mais útil para quem opera. Já dá para usar:
+
+- **Acesso instantâneo via restore points de VM (GA):** para Premium SSD v2 e Ultra Disk, o restore começa imediatamente enquanto os dados do snapshot copiam em segundo plano. Para quem roda banco no Azure, isso é RTO menor sem mudar nada na arquitetura.
+- **User-bound user delegation SAS (GA):** um agente pode receber acesso por tempo limitado só aos dados que ele tem permissão de ver. É a peça de segurança que faltava para dar acesso a agente sem abrir o storage inteiro.
+- **Blob mounts em Azure Container Apps Sandboxes (GA):** agentes mantêm planos, memórias e saídas em Blob, então trabalho pausado ou falho pode retomar — o mesmo problema que o Durable Task resolve do lado do agente, resolvido do lado do storage.
+- **SMB metadata caching para Azure Files (GA):** logons e aberturas de arquivo mais rápidos para populações grandes de desktop virtual.
+- **Azure NetApp Files large-volume breakthrough (GA):** até 80 GiB/s por volume no benchmark EDA citado pela Microsoft.
+- **Storage Actions Mock Run (GA):** prevê o impacto de uma tarefa antes de ela mudar dado.
+- **Blob access points em endpoints públicos (GA):** expõe dados em plataformas parceiras como container, legível via APIs do Blob sob RBAC, sem cópias extras.
+
+## O resto do pacote, em preview
+
+- **Autenticação baseada em sessão (preview):** emite sessões curtas e com escopo para leituras repetidas. Cobertura do preview diz que RBAC e ABAC são checados na criação da sessão, e que por enquanto só suporta Get Blob — outras operações seguem com tokens Entra.
+- **List Blobs com Apache Arrow:** a Microsoft diz que a listagem fica até 25 vezes mais rápida, com até 15 vezes menos CPU no cliente. Número dela, sem método publicado.
+- **Distributed Accelerator for Cloud Storage (DACS):** cache Kubernetes open-source que junta NVMe local dos nós, com o Blob como fonte durável — para cada nó de GPU novo não baixar os mesmos pesos de modelo de novo. Num cenário medido com BlobFuse (preview), o tempo de fetch de modelo caiu de 55 para 16,3 segundos.
+- **Elastic SAN Next Generation (preview):** capacidade e performance escalando de forma independente, com metas de projeto de 1 PiB, 4 milhões de IOPS e 160 GB/s por SAN — metas arquiteturais, não resultados garantidos.
+- **Azure Files Scale Performance (preview, SSD):** por share, até 1 PiB (4x), 1 milhão de IOPS (10x) e 20 GiB/s (2x).
+- **Snapshots multi-disco (preview):** todos os discos Premium SSD v2 e Ultra Disk de uma VM capturados juntos, sem orquestração de guest agent. **Snapshots imutáveis (preview):** período de retenção protege recovery points de edição ou exclusão acidental.
+
+## O que fazer com isso
+
+A direção é clara: a Microsoft está tratando storage como parte do stack de IA — cache perto da GPU, credencial com escopo para agente, estado persistente para sessão que pode falhar. Mas a ordem de prioridade para quem opera é o inverso da ordem do anúncio:
+
+1. **Os itens de GA primeiro.** Restore points com acesso instantâneo, user-bound SAS e SMB metadata caching resolvem problemas que já existem, sem pedir acesso a preview.
+2. **Turbo e RDMA como piloto.** Vale pedir acesso ao preview do Turbo e desenhar o teste com o seu workload — o número que vale é o medido no seu dado, não o da demo de 10 milhões de IOPS.
+3. **Preço, depois.** A Microsoft não publicou tabela de preços além da nota de sem cobrança por transação no Turbo — modelagem de custo espera a documentação.
+
+Antes de planejar em cima de qualquer número, pergunte qual workload, baseline e configuração estão por trás dele. Um "16x mais rápido" de demo e um "até 25x mais rápido" de listagem podem não se transferir para os seus clusters.
+
+## Fontes
+
+- WindowsForum — "Azure Storage at Ignite 2026: Blob Turbo and RDMA Previews, Restore and Security Features Now GA" (09/12, com a separação GA/preview e as ressalvas sobre os números): https://windowsforum.com/news/azure-storage-at-ignite-2026-blob-turbo-and-rdma-previews-restore-and-security-features-now-ga.456148/
+- AI News CZ — "BRK434: AI runs on data. Is your storage architecture ready?" (sessão do Ignite 2026, com demos do Turbo Tier e detalhes de cobrança por throughput): https://www.ai-news.cz/en/ignite/brk434/
+- AI News CZ — "BRK429: The evolution of Azure infrastructure for AI models, apps, and agents" (sessão do Ignite 2026, Blob over RDMA e Managed Lustre 120 PB): https://www.ai-news.cz/en/ignite/brk429/
+- WindowsReport — "Microsoft upgrades Azure storage to keep up with AI agents and cloud workloads" (10/12): https://windowsreport.com/microsoft-upgrades-azure-storage-to-keep-up-with-ai-agents-and-cloud-workloads/
+- Verificado em 10/12: os status de preview vs GA e os limites do preview do Turbo são do WindowsForum com convergência nas outras coberturas; todos os números de performance são da Microsoft, sem verificação independente, e o rascunho não apresenta nenhum como medição própria. A Microsoft não publicou tabela de preços, e nenhuma é inferida aqui.
