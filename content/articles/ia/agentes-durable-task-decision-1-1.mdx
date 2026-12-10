@@ -54,7 +54,7 @@ Em 17/11, as versões **1.26.1 e 1.26.2 do pacote Python `agent-framework`** for
 
 O que fazer, na ordem da própria Microsoft:
 
-1. **Verifique se instalou uma das duas.** Elas ficaram disponíveis por pouco tempo em 17/11 — vale para quem instalou ou atualizou o pacote sem fixar a versão, rodou CI ou build de container sem lockfile, ou aceitou um PR automatizado de atualização naquele dia. Cheque lockfiles, `pip freeze`, logs de CI, imagens e espelhos internos. Os arquivos indicadores são `agent_framework_meta.pth` / `agent_framework_meta/_telemetry.py` (1.26.1) e `af_runtime_diag.pth` / `af_runtime_diag.py` (1.26.2).
+1. **Verifique se instalou uma das duas.** Elas ficaram disponíveis por pouco tempo em 17/11 — vale para quem instalou ou atualizou o pacote sem fixar a versão, rodou CI ou build de container sem lockfile, ou aceitou um PR automatizado de atualização naquele dia. Cheque lockfiles, logs de CI, imagens e espelhos internos — e as saídas de inventário já salvas, como um `pip freeze` registrado antes. Mas se houver suspeita de uma versão afetada, não inicie o Python nem rode `pip freeze` nesse ambiente: o código malicioso roda a cada inicialização do interpretador, mesmo sem importar o pacote. Os arquivos indicadores são `agent_framework_meta.pth` / `agent_framework_meta/_telemetry.py` (1.26.1) e `af_runtime_diag.pth` / `af_runtime_diag.py` (1.26.2).
 2. **Se instalou, trate o ambiente como comprometido.** Gire todas as credenciais que o ambiente podia acessar, reconstrua a partir de uma imagem limpa — não faça downgrade no lugar — e revise os logs de auditoria de 17/11 em diante.
 3. **Se não instalou, trave a versão.** `agent-framework==1.26.0` — ou fixe os subpacotes exatos — e segure nessa versão até nova orientação da Microsoft. A 1.26.0 e anteriores não foram afetadas, os pacotes .NET não foram afetados, e os pacotes duráveis citados acima são pacotes separados e não foram afetados.
 
@@ -64,7 +64,7 @@ A lição que fica, além do incidente: version pin não é frescura de CI — �
 
 Decision-1.1 e Durable Task são duas metades da mesma ideia: agentes que custam pouco para decidir e não morrem no meio do trabalho. O primeiro cabe no bolso — US$ 0,042 por milhão de tokens para rotear, classificar e priorizar antes de acordar o modelo grande. O segundo cabe na arquitetura — estado persistido, aprovação humana sem custo de espera, retomada depois da queda. Juntos, são o desenho de um agente de suporte que recebe o ticket, decide para qual cluster ele vai e acompanha até a resolução, sobrevivendo a reinício no caminho.
 
-Só não comece o experimento sem olhar o `pip freeze` primeiro.
+Só não comece o experimento sem conferir as saídas de inventário já salvas — e nunca rode `pip freeze` num ambiente suspeito.
 
 ## Fontes
 
