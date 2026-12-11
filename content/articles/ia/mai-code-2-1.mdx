@@ -1,0 +1,76 @@
+---
+title: "MAI Code 2.1: o modelo da Microsoft que empata com o GPT-6.2 Astra"
+description: "O MAI Code 2.1 marca 53 no Coding Agent Index da Artificial Analysis, empatando com o GPT-6.2 Astra — a um custo estimado de US$ 0,52 por tarefa. Mas o preço é promocional, o modelo dá 208 voltas por tarefa e ainda não dá pra usar."
+date: "2026-12-11"
+category: "IA"
+tags:
+  - IA
+  - Microsoft
+  - MAI Code
+  - Agentes
+  - LLM
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+A Microsoft revelou em 10/12 o MAI Code 2.1, o modelo de código próprio da casa — e ele passou no primeiro teste independente com um empate: **53 no Coding Agent Index da Artificial Analysis**, o mesmo placar do GPT-6.2 Astra rodando no Codex. É um salto de 14 pontos sobre o MAI Code 2 (39), lançado no Ignite em 17/11. O custo estimado é de **US$ 0,52 por tarefa**, calculado com a tabela promocional do MAI Code 2 — não é um preço confirmado do 2.1 nem uma cobrança do Copilot. E o "quase 10x mais barato" só vale contra o Astra Max (US$ 5,12): o Astra Xhigh também marca 53, a US$ 3,20.
+
+O número é bom. As ressalvas são o artigo: o preço vem de uma tabela promocional que pode nem valer para o 2.1, o modelo precisa de quatro vezes mais voltas que o Astra para chegar ao mesmo placar, e você ainda não consegue usar o modelo — ele não tem API pública, pesos publicados ou model card.
+
+## Os números
+
+Todos os números abaixo são da Artificial Analysis (Coding Agent Index, 10/12), não medição própria — o modelo não está disponível para rodar aqui. O índice é a média, com peso igual, de três suítes, cada uma rodada três vezes por tarefa.
+
+| | MAI Code 2.1 | MAI Code 2 | GPT-6.2 Astra Max |
+| --- | --- | --- | --- |
+| Coding Agent Index | 53 | 39 | 53 |
+| SWE-Atlas-QnA-AA (ler e explicar código) | 68% | 56% | 55% |
+| Terminal-Bench 4.1 (trabalho no terminal) | 54% | 27% | 64% |
+| FrontierCode-AA 2.0 (tarefas de engenharia) | 39% | 34% | 42% |
+| Custo por tarefa | US$ 0,52 | — | ~US$ 5,12 |
+| Tempo por tarefa | 37,2 min | 35,3 min | 25,1 min |
+| Turns por tarefa | 208 | 197 | 51 |
+| Tokens por tarefa | ~10 mi | ~11 mi | ~5 mi |
+
+No ranking geral, o 2.1 fica em 6º lugar: atrás de Gemini 4 Neon (59), Claude Fable 5.2 (58) e Claude Opus 5.5 (58), à frente de Gemini 4 Hydrogen (52) e Kimi K3.1 Pro (49).
+
+## Onde ele ganha: ler e explicar código
+
+O ponto forte do 2.1 é o SWE-Atlas-QnA-AA, que mede se o agente consegue rastrear código num repositório e explicar o que ele faz: **68%**, empatando com o Gemini 4 Neon, acima do Claude Opus 5.5 (66%) e 13 pontos acima do Astra (55%). O MAI Code 2 marcava 56% na mesma suíte, então a melhora é real, não arredondamento.
+
+É a habilidade que os agentes de código mais usam no dia a dia: entender um repositório existente bem o suficiente para responder perguntas sobre ele. Para quem trabalha dentro do GitHub Copilot, é o resultado mais interessante do lançamento.
+
+## Onde ele perde: terminal — e o caminho longo
+
+O Terminal-Bench 4.1 conta a outra metade: **54%**, o dobro dos 27% do MAI Code 2, mas 10 pontos atrás do Astra (64%) e 11 atrás do Opus 5.5 (65%). A diferença entre o melhor e o pior resultado do MAI Code 2.1 foi de 29 pontos: 68% no Q&A e 39% no FrontierCode.
+
+E ele chega ao empate pelo caminho longo: **208 turns por tarefa e cerca de 10 milhões de tokens**, contra **51 turns e cerca de 5 milhões de tokens do Astra**. O placar é um empate; o esforço por trás dele, não. Em tempo medido de execução ativa, são **37,2 minutos por tarefa contra 25,1 do Astra** — quase 50% a mais. O preço por token baixo compensa na conta, mas não apaga o custo operacional.
+
+## A conta do preço — e a suposição dentro dela
+
+Os US$ 0,52 por tarefa são calculados com a tabela promocional do MAI Code 2: US$ 0,50 por milhão de tokens de entrada, US$ 0,025 por milhão de tokens de entrada em cache e US$ 2,50 por milhão de tokens de saída. **Não está confirmado se essa tabela vale formalmente para o 2.1.**
+
+A vantagem de custo vem do preço baixo do token, não de gastar menos token — o 2.1 queima cerca do dobro de tokens do Astra por tarefa. Se o preço promocional mudar, ou não se aplicar ao novo checkpoint, o número de US$ 0,52 muda junto. É um preço no papel até a Microsoft publicar a tabela do 2.1.
+
+## A ressalva do harness
+
+O detalhe mais importante é que isso é a medição de um stack, não de um modelo isolado. O 2.1 foi testado só no GitHub Copilot CLI, o Astra no Codex, os modelos Claude no Claude Code, o Gemini 4 Neon no Antigravity. Harnesses diferentes significam ferramentas diferentes, comportamento de retry diferente e tratamento de contexto diferente — tudo isso alimenta o placar.
+
+Também não há como conferir o modelo de forma independente ainda: sem API pública, sem pesos e sem model card da Microsoft. A ficha do MAI Code 2.1 na Artificial Analysis já descreve o modelo — mas isso não significa que exista API pública para rodá-lo.
+
+## O que isso muda na prática
+
+Se você já trabalha dentro do GitHub Copilot, o resultado é genuinamente interessante: um modelo que lê repositórios tão bem quanto os melhores do ranking, a um custo por tarefa bem abaixo dos modelos de fronteira — quando chegar ao Copilot e ao Foundry. A Microsoft diz que chega "muito em breve", sem data anunciada.
+
+Se você trabalha em outro lugar, o resultado diz menos: não dá para rodar o modelo, e o placar foi conquistado dentro do harness da própria Microsoft.
+
+A leitura honesta é mais estreita que a manchete: um leitor de repositório forte, com vantagem real de preço no papel, um placar de terminal dobrado que ainda fica atrás dos líderes, e um custo que depende de uma tabela promocional. O empate com o Astra é real — e também é condicional: ao harness, ao preço e a um modelo que você ainda não pode usar.
+
+## Fontes
+
+- Neowin — "Microsoft's new MAI Code 2.1 matches GPT-6.2 Astra's performance at a fraction of the cost" (10/12, com os números do índice, dos sub-benchmarks e do preço): https://www.neowin.net/news/microsofts-new-mai-code-21-matches-gpt-62-astras-performance-at-a-fraction-of-the-cost/
+- DEV Community — "Microsoft's MAI Code 2.1 Ties GPT-6.2 Astra on the Coding Agent Index at $0.52 a Task — Here's the Catch" (11/12, com a tabela completa, os turns por tarefa e a ressalva do preço promocional): https://dev.to/yehechuhai/microsofts-mai-code-21-ties-gpt-62-astra-on-the-coding-agent-index-at-052-a-task-heres-the-3ebm
+- Artificial Analysis — tabela original da comparação Codex vs Copilot CLI (índice 53, sub-benchmarks, custo, tempo, turns e tokens): https://artificialanalysis.ai/agents/coding-agents/comparisons/codex-vs-copilot-cli#models
+- Artificial Analysis — ficha do MAI Code 2.1: https://artificialanalysis.ai/models/mai-code-2-1
+- Verificado em 11/12: índice, sub-benchmarks, preço promocional, turns e tokens conferidos em Neowin, DEV e cobertura da Artificial Analysis, com convergência entre elas; o preço é da tabela promocional do MAI Code 2 e não está confirmado para o 2.1; nenhum número é medição própria, e nenhuma data de disponibilidade foi anunciada.
