@@ -1,6 +1,6 @@
 ---
-title: "MAI Code 2.1: o modelo da Microsoft que empata com o GPT-6.2 Astra por US$ 0,52 a tarefa"
-description: "O MAI Code 2.1 marca 53 no Coding Agent Index da Artificial Analysis, empatando com o GPT-6.2 Astra — a US$ 0,52 por tarefa, 10x mais barato. Mas o preço é promocional, o modelo dá 208 voltas por tarefa e ainda não dá pra usar."
+title: "MAI Code 2.1: o modelo da Microsoft que empata com o GPT-6.2 Astra"
+description: "O MAI Code 2.1 marca 53 no Coding Agent Index da Artificial Analysis, empatando com o GPT-6.2 Astra — a um custo estimado de US$ 0,52 por tarefa. Mas o preço é promocional, o modelo dá 208 voltas por tarefa e ainda não dá pra usar."
 date: "2026-12-11"
 category: "IA"
 tags:
@@ -14,7 +14,7 @@ featured: false
 readingTime: "5 min"
 ---
 
-A Microsoft revelou em 10/12 o MAI Code 2.1, o modelo de código próprio da casa — e ele passou no primeiro teste independente com um empate: **53 no Coding Agent Index da Artificial Analysis**, o mesmo placar do GPT-6.2 Astra rodando no Codex, a **US$ 0,52 por tarefa**, cerca de 10x mais barato. É um salto de 14 pontos sobre o MAI Code 2 (39), lançado no Ignite em 17/11.
+A Microsoft revelou em 10/12 o MAI Code 2.1, o modelo de código próprio da casa — e ele passou no primeiro teste independente com um empate: **53 no Coding Agent Index da Artificial Analysis**, o mesmo placar do GPT-6.2 Astra rodando no Codex. É um salto de 14 pontos sobre o MAI Code 2 (39), lançado no Ignite em 17/11. O custo estimado é de **US$ 0,52 por tarefa**, calculado com a tabela promocional do MAI Code 2 — não é um preço confirmado do 2.1 nem uma cobrança do Copilot. E o "quase 10x mais barato" só vale contra o Astra Max (US$ 5,12): o Astra Xhigh também marca 53, a US$ 3,20.
 
 O número é bom. As ressalvas são o artigo: o preço vem de uma tabela promocional que pode nem valer para o 2.1, o modelo precisa de quatro vezes mais voltas que o Astra para chegar ao mesmo placar, e você ainda não consegue usar o modelo — ele não tem API pública, pesos publicados ou model card.
 
@@ -27,8 +27,9 @@ Todos os números abaixo são da Artificial Analysis (Coding Agent Index, 10/12)
 | Coding Agent Index | 53 | 39 | 53 |
 | SWE-Atlas-QnA-AA (ler e explicar código) | 68% | 56% | 55% |
 | Terminal-Bench 4.1 (trabalho no terminal) | 54% | 27% | 64% |
-| FrontierCode-AA 2.0 (tarefas de engenharia) | 39% | — | — |
+| FrontierCode-AA 2.0 (tarefas de engenharia) | 39% | 34% | 42% |
 | Custo por tarefa | US$ 0,52 | — | ~US$ 5,12 |
+| Tempo por tarefa | 37,2 min | 35,3 min | 25,1 min |
 | Turns por tarefa | 208 | 197 | 51 |
 | Tokens por tarefa | ~10 mi | ~11 mi | ~5 mi |
 
@@ -42,9 +43,9 @@ O ponto forte do 2.1 é o SWE-Atlas-QnA-AA, que mede se o agente consegue rastre
 
 ## Onde ele perde: terminal — e o caminho longo
 
-O Terminal-Bench 4.1 conta a outra metade: **54%**, o dobro dos 27% do MAI Code 2, mas 10 pontos atrás do Astra (64%) e 11 atrás do Opus 5.5 (65%). A diferença entre a melhor e a pior suíte dele é de 14 pontos, a maior entre os modelos no topo do ranking.
+O Terminal-Bench 4.1 conta a outra metade: **54%**, o dobro dos 27% do MAI Code 2, mas 10 pontos atrás do Astra (64%) e 11 atrás do Opus 5.5 (65%). A diferença entre a melhor e a pior suíte dele é de 29 pontos (68% no Q&A contra 39% no FrontierCode), a maior entre os modelos no topo do ranking.
 
-E ele chega ao empate pelo caminho longo: **208 turns por tarefa e cerca de 10 milhões de tokens**, contra **51 turns e cerca de 5 milhões de tokens do Astra**. O placar é um empate; o esforço por trás dele, não. Num agente real, mais turns significam mais tempo de espera e mais contexto consumido por tarefa — o preço por token baixo compensa na conta, mas não apaga o custo operacional.
+E ele chega ao empate pelo caminho longo: **208 turns por tarefa e cerca de 10 milhões de tokens**, contra **51 turns e cerca de 5 milhões de tokens do Astra**. O placar é um empate; o esforço por trás dele, não. Em tempo medido de execução ativa, são **37,2 minutos por tarefa contra 25,1 do Astra** — quase 50% a mais. O preço por token baixo compensa na conta, mas não apaga o custo operacional.
 
 ## A conta do preço — e a suposição dentro dela
 
@@ -60,7 +61,7 @@ Também não há como conferir o modelo de forma independente ainda: sem API pú
 
 ## O que isso muda na prática
 
-Se você já trabalha dentro do GitHub Copilot, o resultado é genuinamente interessante: um modelo que lê repositórios tão bem quanto os melhores do ranking, a um custo por tarefa uma ordem de magnitude abaixo dos modelos de fronteira — quando chegar ao Copilot e ao Foundry. A Microsoft diz que chega "muito em breve", sem data anunciada.
+Se você já trabalha dentro do GitHub Copilot, o resultado é genuinamente interessante: um modelo que lê repositórios tão bem quanto os melhores do ranking, a um custo por tarefa bem abaixo dos modelos de fronteira — quando chegar ao Copilot e ao Foundry. A Microsoft diz que chega "muito em breve", sem data anunciada.
 
 Se você trabalha em outro lugar, o resultado diz menos: não dá para rodar o modelo, e o placar foi conquistado dentro do harness da própria Microsoft.
 
