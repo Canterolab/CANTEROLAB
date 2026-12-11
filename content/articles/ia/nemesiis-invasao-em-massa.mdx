@@ -1,0 +1,83 @@
+---
+title: "NemesIIS: 3.247 servidores invadidos em 2 dias — e o patch sozinho não te salva"
+description: "A exploração do NemesIIS virou invasão em massa: 3.247 servidores até 10/12, machineKeys roubadas que sobrevivem ao patch — e um segundo bug de IIS já explorado, CVE-2026-105519, com update fora de banda."
+date: "2026-12-11"
+category: "IA"
+tags:
+  - IA
+  - NemesIIS
+  - IIS
+  - CVE-2026-142748
+  - CVE-2026-105519
+published: true
+featured: false
+readingTime: "6 min"
+---
+
+Em 09/12, o Lab publicou o artigo sobre o NemesIIS — a falha 9.8 no ASP.NET clássico, com PoC público e exploração já observada. Dois dias depois, o quadro mudou de "falha crítica com exploração" para **invasão em massa**: a telemetria da Huntress, a única contagem pública consolidada, foi de cerca de 400 servidores para mais de 3.000 em 48 horas. E o detalhe que mais importa para quem opera IIS: **o patch fecha o buraco, mas não tira o invasor que já entrou — nem invalida as chaves que ele roubou**.
+
+## Os números: 400 → 1.500 → 3.247
+
+A contagem é da Huntress — só os servidores que ela enxerga, não a internet inteira — e ela subiu assim:
+
+| Quando (UTC) | Servidores impactados | Organizações |
+| --- | --- | --- |
+| 09/12 (manhã) | ~400 | ~200 |
+| 09/12, 21:00 | 1.500+ | ~1.400 |
+| 10/12 (manhã) | 3.004 | 2.724 |
+| 10/12, 17:00 | 3.157 | ~2.863 |
+| 10/12, 21:16 | 3.247 | ~2.940 |
+
+A primeira tentativa identificável de injeção de código apareceu na telemetria da Arctic Wolf às 07:20 UTC de 09/12. Nas horas seguintes, milhares de requisições miraram aplicações ASP.NET expostas — de checagens simples de execução a tentativas de estabelecer acesso persistente e roubar segredos. GreyNoise, Huntress, Palo Alto Unit 42 e outros registraram sondagens e tentativas de exploit no mesmo período. A Unit 42 fala em mistura de varredura automatizada, tentativas com ajuda de IA e operação manual.
+
+O que os invasores fazem depois de entrar, segundo Rapid7, Unit 42, Huntress, Blackpoint Cyber e Arctic Wolf: reconhecimento do servidor e da rede interna; persistência com webshells ASPX e RATs (TDGate, FleetAgent, FinalNimAgent) que fazem túnel para dentro da rede; Cobalt Strike, NukeRAT e GodPotato para chegar a SYSTEM; adulteração de antivírus e minerador XMRig; roubo de connection strings e credenciais de nuvem (AWS, Azure, GCP); e sinais de preparação para ransomware, como checagem das configurações de recuperação do EDR.
+
+A CISA incluiu o CVE-2026-142748 no catálogo KEV em 09/12 e emitiu um alerta dedicado em 10/12 pedindo patch imediato, restart e rotação de machine keys nos servidores expostos — e agora marca a falha como usada em campanhas de ransomware.
+
+## Por que o patch não basta: a machineKey roubada
+
+O ponto que o artigo de 09/12 não tinha como saber, e que agora é o centro da resposta: os invasores estão roubando as **machineKeys do ASP.NET** — `validationKey` e `decryptionKey`. Com elas, dá para forjar tickets de autenticação e dados de ViewState e, dependendo da configuração, **rodar código de novo depois que o servidor já foi corrigido**. O patch corrige o bug de compilação; ele não troca a sua chave.
+
+Os sinais de que a chave foi alvo, segundo os respondedores:
+
+- o `w3wp.exe` iniciando `vbc.exe` em pares — o sinal mais forte de que código do invasor rodou;
+- requisições por `aspnet_webadmin` sob WinSxS no log do IIS, sem confiar no status code;
+- `reg query` na chave `AutoGenKeys` do registro, rodado a partir do `w3wp.exe`;
+- `findstr` por `machineKey` e `DecryptionKey` nas pastas de configuração do .NET e nos web roots.
+
+Dois detalhes que mudam o tamanho do problema: as chaves autogeneradas (o padrão, `AutoGenerate,IsolateApps`) ficam uma por identidade em `HKLM\SOFTWARE\Microsoft\ASP.NET\4.0.30319.0\AutoGenKeys\<SID>` — e o código do invasor roda com a identidade do application pool, que consegue ler a própria chave. E em farms, se os servidores compartilham uma chave, a chave roubada de um servidor vale em todos eles. Trate tudo o que a identidade do pool conseguia ler como roubado.
+
+A regra prática, do guia da Maze: rotacione a machine key quando as três coisas forem verdadeiras — o servidor roda ASP.NET clássico no .NET Framework; ele estava acessível e sem patch quando a exploração começou; e código do invasor rodou, ou você não consegue descartar isso. **Se os logs não respondem às duas últimas, rotacione mesmo assim.** Mas atenção à ordem: rotacionar a chave num servidor que continua explorável só entrega a chave nova ao invasor. Primeiro o patch, depois a rotação.
+
+## Tem um segundo bug — e o update do .NET não o cobre
+
+Em 10/12, a Microsoft lançou um **update fora de banda para um segundo bug de IIS já explorado, o CVE-2026-105519** (CVSS 8.1). A CISA o incluiu no KEV no mesmo dia, com prazo de 13/12. A exploração dele exige uma aplicação com autenticação ASP.NET Forms e restrições de acesso baseadas em configuração — e a Huntress diz que ainda não o viu explorado entre os seus clientes. O ponto operacional: **o update do .NET Framework não cobre esse bug**. São dois updates, não um.
+
+E há ainda o **IIS2Bleed (CVE-2026-145705)**, no http.sys, corrigido pelos updates cumulativos de dezembro do Windows — também não pelo update do .NET.
+
+Na prática, um servidor IIS precisa de três updates — o de dezembro do .NET Framework, o cumulativo de dezembro do Windows e o fora de banda de 10/12 — e nenhum substitui os outros. O número do KB do update fora de banda está no Guia de Atualizações de Segurança da Microsoft para o CVE-2026-105519; não inventamos um número aqui.
+
+## O que fazer agora
+
+1. **Patcheie e reinicie.** Instale os três updates em todos os servidores IIS, começando pelos expostos à internet, e reinicie — a correção só vale depois do restart. Confira pelo número de build do .NET Framework, não pela resposta HTTP: **um 404 não prova que o servidor está corrigido**.
+2. **Se não der para corrigir agora:** regras WAF da Microsoft em modo de bloqueio (Azure Front Door, Application Gateway), `System.IO.UseLegacyPathHandling` como `false` após testes, servidores atrás de VPN ou proxy com pré-autenticação, e tráfego de saída do IIS restrito. São medidas temporárias — não substituem o patch.
+3. **Cace sinais de invasão.** Revise logs de IIS, HTTPERR, proxy reverso, WAF e EDR desde 08/12: processos filhos estranhos do `w3wp.exe` (`vbc.exe`, `cmd.exe`, PowerShell), arquivos ASPX novos nos web roots, tarefas agendadas ou contas inesperadas, e acessos a machineKeys ou segredos da aplicação.
+4. **Se suspeitar de invasão:** isole os servidores, preserve as evidências, rotacione as machineKeys, invalide as sessões e rotacione todas as credenciais e segredos que a identidade do application pool conseguia ler.
+5. **Windows Server 2012 e 2012 R2 não têm correção.** A Searchlight Cyber diz que são afetados, mas a lista de updates da Microsoft para esse CVE não tem entrada para eles, e o Extended Security Updates terminou em outubro de 2026. Tire-os da internet e migre.
+
+Os KBs do update do .NET de dezembro são os mesmos do artigo de 09/12: KB5137299 (Win11 26H2), KB5137297 (26H1), KB5137282 (Win11 24H2/25H2 e Server 2025), KB5137284 (Server 2022), KB5137285 e KB5137288 (Win10 22H2).
+
+## O que isso diz sobre a velocidade do ataque
+
+O NemesIIS mostra que o intervalo entre o patch e a exploração em massa agora se mede em horas: patch na terça, primeiras tentativas na noite do mesmo dia, 1.500 servidores comprometidos no dia seguinte, mais de 3.000 no outro. A lição operacional não é só "patcheie rápido" — é que **a resposta a uma falha dessas tem três partes inseparáveis: patch, caça a invasão e rotação de segredos**. Quem fez só a primeira parte pode estar com o servidor corrigido e o invasor dentro dele.
+
+## Fontes
+
+- Orange Cyberdefense — "NemesIIS CVE-2026-142748: critical IIS flaw exploited" (1.500+ servidores em ~1.400 organizações em 09/12 21:00 UTC; machineKeys; builds corrigidos do .NET; caça a invasão): https://www.orangecyberdefense.com/global/blog/cert-news/nemesiis-cve-2026-142748-critical-microsoft-iis-flaw-under-mass-exploitation
+- Horizon3 — "CVE-2026-142748: NemesIIS .NET Framework RCE" (~400 servidores em ~200 organizações; Rapid7: machine keys roubadas e Cobalt Strike; PoC em 08/12): https://horizon3.ai/attack-research/attack-blogs/cve-2026-142748-nemesiis/
+- Maze — "NemesIIS (CVE-2026-142748): why patching isn't enough if your machine key leaked" (3.004 servidores em 10/12 de manhã; sinais de roubo de chave; 2012/2012 R2 sem correção): http://mazehq.com/blog/nemesiis
+- Precursor Security — "NemesIIS and CVE-2026-105519: Live IIS Attack Updates" (CVE-2026-105519, CVSS 8.1, update fora de banda em 10/12, KEV com prazo 13/12; 3.247 servidores em 10/12 21:16 UTC): https://www.precursorsecurity.com/blog/nemesiis-critical-iis-rce-vulnerability
+- Asurgent — "Critical vulnerabilities in IIS, ASP.NET and Windows" (3.000+ servidores; três updates necessários; alerta CISA de 10/12; KEV): https://www.asurgent.se/en/knowledgebank/asurgents-cyber-security-blog-critical-vulnerabilities-in-iis-asp-net-and-windows/
+- Thomas Marcussen — ".NET Framework Archives" (3.157 servidores em 10/12 17:00 UTC; CVE-2026-105519 fora de banda): https://blog.thomasmarcussen.com/tag/net-framework/
+- CanteroLab — "NemesIIS: a falha 9.8 no .NET achada com ajuda de IA — e já com PoC público" (artigo original de 09/12, com a tabela de KBs): https://canterolab.com.br/artigos/ia/cve-2026-142748-nemesiis
+- Verificado em 11/12: a trajetória 400 → 1.500 → 3.004 → 3.157 → 3.247 servidores (Huntress) converge entre Orange, Horizon3, Maze, Precursor e Asurgent; o roubo de machineKeys e a necessidade de rotação após o patch são confirmados por Rapid7, Mandiant, ReliaQuest e Huntress via Precursor e Maze; o CVE-2026-105519 (update fora de banda em 10/12, KEV, prazo 13/12) é confirmado por Precursor, Asurgent e Thomas Marcussen; o IIS2Bleed (CVE-2026-145705) é confirmado por Horizon3 e Precursor. Nenhum número é medição própria. O KB do update fora de banda de 10/12 não foi verificado nas fontes lidas e não é informado aqui.
