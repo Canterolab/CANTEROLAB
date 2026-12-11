@@ -1,0 +1,88 @@
+---
+title: "SQL Server no Azure Local virou GA: o banco fica no seu datacenter — e a IA vem junto"
+description: "No Ignite 2026, o SQL Server virou GA no Azure Local, conectado ou desconectado, ao lado do Foundry Local também em GA. O que muda para quem roda SQL Server on-prem — e o detalhe sem volta da migração para o modo desconectado."
+date: "2026-12-11"
+category: "SQL Server"
+tags:
+  - SQL Server
+  - Azure Local
+  - Azure Stack HCI
+  - Ignite
+published: false
+featured: false
+readingTime: "5 min"
+---
+
+No Ignite 2026, a Microsoft anunciou que o **SQL Server é geralmente disponível (GA) no Azure Local** — em ambientes conectados e desconectados. O anúncio é do blog do Azure, de 02/12 (atualizado em 07/12), assinado por Douglas Phillips, presidente e CTO de Microsoft Specialized Clouds. Junto vieram o Foundry Local em GA, o GitHub Enterprise Local em GA e as VMs confidenciais com AMD SEV-SNP em GA — e, em preview, DocumentDB e Blob Storage no Azure Local.
+
+Azure Local é o nome atual do antigo Azure Stack HCI: serviços do Azure rodando em hardware do cliente, gerenciados pelo Azure. O anúncio empurra essa plataforma além da infraestrutura híbrida: banco de dados, IA e ferramentas de desenvolvimento dentro do limite do cliente — do datacenter soberano ao chão de fábrica.
+
+Um aviso antes de qualquer planejamento: **o anúncio não traz tabela de preços, números de performance nem lista de hardware**. Nada disso é inferido aqui. O que está abaixo é o que a Microsoft publicou e o que a documentação diz — com o status de cada item separado.
+
+## O que virou GA — e o que continua em preview
+
+A lista do anúncio, separada por status:
+
+**GA no Azure Local:**
+- **SQL Server** — em ambientes conectados e desconectados.
+- **Foundry Local** — avaliar e rodar modelos do catálogo ao lado dos dados, inclusive em ambientes desconectados suportados.
+- **GitHub Enterprise Local** — GitHub Enterprise Server como appliance virtual pré-construído; repositórios, CI/CD e artefatos ficam dentro da infraestrutura do cliente.
+- **VMs confidenciais com AMD SEV-SNP** — em configurações de hardware suportadas, para proteger cargas e dados em uso.
+
+**Preview:**
+- **DocumentDB e Blob Storage no Azure Local** — para aplicações de IA e dados que precisam de storage de objetos e NoSQL local.
+- **Agent Service** — construir e orquestrar agentes dentro do próprio ambiente.
+
+A distinção importa: o núcleo — banco + inferência local — está em GA. A orquestração de agentes e os novos serviços de dados, não.
+
+## O que isso muda para quem roda SQL Server on-prem
+
+Na prática, o SQL Server roda em VMs no cluster Azure Local, com Windows Server ou Linux, e a documentação da Microsoft lista os mesmos usos de sempre: OLTP, data warehouse e BI, e agora IA e analytics avançados sobre big data — com a diferença de que a inferência pode acontecer no mesmo lugar que o dado.
+
+A parte de alta disponibilidade é a conhecida, e a documentação do Learn confirma que ela se aplica aqui:
+
+- **Always On availability groups** para HA em nível de banco de dados.
+- **Always On failover cluster instances (FCI)** com Storage Spaces Direct como storage compartilhado.
+- **Windows Server failover clustering** para falha de hardware, com **Azure Cloud Witness** para quorum e regras de **AntiAffinity** para manter as VMs em nós físicos diferentes.
+- **Trusted Launch VMs** — Secure Boot e vTPM no host do SQL Server, com o estado do vTPM preservado na migração ou failover dentro do cluster. Atenção ao detalhe da documentação: o Trusted Launch não criptografa os bancos nem os volumes de dados — a criptografia do workload continua sendo sua. E a chave de proteção do estado do convidado precisa de backup: sem ela, a VM não inicia.
+
+Nos serviços híbridos, a documentação cita Azure Site Recovery para DR, Azure Backup (incluindo backup gerenciado do SQL Server para o Blob Storage) e integração com Azure Data Factory e SSIS.
+
+Ou seja: não é um SQL Server novo. É o SQL Server que você já conhece, rodando num cluster gerenciado pelo Azure, com o caminho aberto para a IA local ao lado.
+
+## A combinação que importa: Foundry Local ao lado do dado
+
+O motivo de este anúncio ser mais que "mais um GA" é o Foundry Local. Com ele em GA no Azure Local, dá para avaliar e rodar modelos do catálogo da Microsoft junto aos dados — inclusive em ambientes desconectados suportados. A Microsoft também cita o **Agentic Retrieval**: ingestão, indexação e busca locais para que aplicações de IA consultem o conhecimento da empresa sem mandar arquivos para a nuvem pública.
+
+Para quem trabalha com SQL Server, a leitura é direta: o banco continua sendo o lugar do dado, e o modelo passa a rodar no mesmo limite — sem o dado precisar sair para ser consultado por IA. É a mesma linha do Lab sobre IA local: o Qwen4 no Ollama, o Nemotron-Cascade cabendo numa máquina — só que agora com o selo de GA da Microsoft e o catálogo do Foundry, em vez de um runtime montado à mão.
+
+Mas sem exagero: o Agent Service — a orquestração de agentes — continua em preview, e a documentação de vários componentes de agentes ainda está alcançando o anúncio do Ignite. Trate a inferência local como pronta para produção e a orquestração de agentes como trabalho em evolução.
+
+## O detalhe sem volta: a transição para desconectado
+
+O ponto operacional mais consequente do anúncio é que o Azure Local agora permite **transicionar um deployment conectado para operação desconectada, gerenciada localmente, sem reimplantar a infraestrutura nem migrar dados**. VMs, clusters AKS, aplicações e storage continuam no lugar enquanto o gerenciamento muda para um plano de controle local. A ideia é não precisar decidir no dia um: dá para ir para desconectado quando as condições mudarem.
+
+Só que a leitura da documentação — feita pelo WindowsForum sobre o Learn — traz restrições que o anúncio não destaca, e elas mudam o planejamento:
+
+- A transição, chamada de **rehoming**, está em **preview** (por solicitação) e exige **Azure Local 2611 ou posterior** e plano de suporte **Standard ou superior**.
+- O processo é feito **por instância, via linha de comando**, e durante a troca não dá para criar, redimensionar, iniciar ou parar VMs e outros recursos.
+- **Não tem volta:** depois que as máquinas do cluster se reconectam ao plano de controle desconectado, a transição **não pode ser revertida para o Azure**.
+- A identidade muda: o modo conectado usa **Microsoft Entra ID**; o desconectado exige **Active Directory e AD FS** — as contas locais equivalentes precisam estar preparadas antes.
+- A operação desconectada exige acordos qualificados (como MCA-E), requisito de negócio ou regulatório documentado e cobrança anual por núcleo físico, baseada em capacidade.
+
+Na prática: a porta existe, mas é de mão única. Decidir ir para desconectado continua sendo uma decisão de arquitetura — só que agora ela pode ser adiada, não eliminada.
+
+## O que fazer com isso
+
+1. **Antes de prometer qualquer coisa, confira o status no Learn.** O anúncio é de 02/12 e a documentação de alguns componentes ainda está alcançando o Ignite. GA no blog e GA na documentação do seu cenário específico são duas verificações diferentes — e o hardware precisa estar no catálogo de sistemas validados do Azure Local.
+2. **Decida o modo de operação como arquitetura, não como configuração.** A transição para desconectado existe e não exige rebuild — mas é irreversível e troca Entra por AD/AD FS. Se o seu cenário pode exigir desconexão no futuro, prepare a identidade local desde o início.
+3. **Pilote o par, não só o banco.** O valor do anúncio está em SQL Server + Foundry Local juntos: o dado fica, o modelo vem. Um piloto com uma carga real — um banco que você já opera e um modelo do catálogo consultando esses dados — vale mais que qualquer número do anúncio, porque o anúncio não traz nenhum.
+4. **HA primeiro, IA depois.** Availability groups, FCI com Storage Spaces Direct, Cloud Witness e AntiAffinity são o alicerce. A inferência local só faz sentido sobre um banco que sobrevive à falha de um nó.
+
+## Fontes
+
+- Microsoft — "From sovereign datacenters to the factory floor: Azure on your terms at Microsoft Ignite 2026" (Azure Blog, 02/12, atualizado 07/12 — fonte principal: SQL Server GA em ambientes conectados e desconectados, Foundry Local GA, DocumentDB e Blob em preview, transição para desconectado sem reimplantação): https://azure.microsoft.com/en-us/blog/from-sovereign-datacenters-to-the-factory-floor-azure-on-your-terms-at-microsoft-ignite-2026/
+- Microsoft Learn — "Deploy SQL Server on Azure Local Version 23H2" (implantação, HA com AG e FCI sobre Storage Spaces Direct, Trusted Launch, serviços híbridos): https://learn.microsoft.com/en-us/azure/azure-local/deploy/sql-server-23h2?view=azloc-2610
+- Microsoft — "What's new with Sovereign Private Cloud at Microsoft Ignite 2026" (Tech Community — SQL Server GA no Azure Local em ambientes conectados e desconectados): https://techcommunity.microsoft.com/blog/AzureArcBlog/whats-new-with-sovereign-private-cloud-at-microsoft-ignite-2026/4573886
+- WindowsForum — "Azure Local Expands On-Premises AI and GitHub at Ignite 2026: Deployment Limits and Preview Caveats" (leitura do anúncio junto ao Learn: rehoming em preview, Azure Local 2611+, irreversível, AD/AD FS, Agent Service em preview): https://windowsforum.com/news/azure-local-expands-on-premises-ai-and-github-at-ignite-2026-deployment-limits-and-preview-caveats.455045/
+- Verificado em 11/12: o status GA do SQL Server no Azure Local e do Foundry Local está no blog oficial da Microsoft (02/12); os detalhes de HA e Trusted Launch estão no Learn; as restrições do rehoming (preview, 2611+, irreversível, AD/AD FS) vêm da leitura do WindowsForum sobre a documentação — conferir no Learn antes de planejar em cima delas. O anúncio não traz preços, benchmarks nem lista de hardware, e nenhum é inferido aqui. Nenhuma medição própria foi feita.
