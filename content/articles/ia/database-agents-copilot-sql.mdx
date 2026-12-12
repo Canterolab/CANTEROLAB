@@ -1,0 +1,47 @@
+---
+title: "Database Agents no SQL: o agente investiga a query lenta, propõe o índice — e você decide"
+description: "No Year in Review 2026 da Microsoft, o Database Hub chega a GA e os Database Agents ficam em preview: investigam query e plano, sugerem rewrite, hint e índice com evidência — e nada muda sem revisão humana."
+date: "2026-12-11"
+category: "IA"
+tags:
+  - IA
+  - Agentes
+  - SQL Server
+  - Azure SQL
+  - Database Hub
+published: false
+featured: false
+readingTime: "6 min"
+---
+
+O Year in Review 2026 da Microsoft SQL, publicado em 10/12, fecha o arco de um ano inteiro em torno de uma ideia: o agente não escreve só código, ele investiga o banco. O **Database Hub** saiu de early access em Atlanta para public preview em Barcelona e chegou a **GA no Ignite** — e, em cima dele, os **Database Agents** e o **Copilot in Database Hub** ficaram em **preview**. A distinção importa: o Hub é GA, os agentes não.
+
+## O que é o Database Hub
+
+O Database Hub, no Microsoft Fabric, junta num só lugar a visão do estate: descoberta, monitoramento e otimização, com dashboards em tempo real para Microsoft SQL, PostgreSQL e Cosmos DB. Dá para filtrar, ver fim de suporte, manutenção e problemas por grupo de bancos — e ir do achado no nível do estate direto ao recurso.
+
+**GA:** Database Hub, com inventário, saúde, performance, segurança, risco e sinais de otimização.
+
+**Também GA:** o **Database Hub CLI skill** (em skills-for-fabric). Depois da configuração, inventário, saúde, performance e segurança chegam dentro do GitHub Copilot CLI, do Copilot no VS Code, do Claude Code e do Cursor.
+
+## O que os Database Agents fazem — e o que não fazem
+
+Os agentes começaram este ano com agentes de banco SQL no Database Hub e agentes de PostgreSQL no VS Code. No Ignite, ganharam três capacidades:
+
+- **Detecção aprimorada** de problemas;
+- **Skills de IA para investigar queries e planos de execução** — a partir de um problema ou do side chat do Copilot;
+- **Recomendações de rewrite de query, hint e índice**, cada uma com evidência e explicação clara.
+
+O ponto que o texto da Microsoft repete, e que vale repetir aqui: **a IA só roda quando você escolhe invocar essas skills, e você sempre revisa as recomendações antes de qualquer mudança no banco**. O agente investiga e propõe; nada é aplicado sozinho.
+
+Em preview junto: o **Copilot in Database Hub**, para explorar tendências de performance, investigar problemas e fazer perguntas de follow-up em linguagem natural, com as respostas ancoradas nas informações do Hub.
+
+## Por que isso interessa a quem vive de SQL Server
+
+Pensa no fluxo clássico de DBA: uma query lenta aparece, você abre o plano, procura o operador caro, testa um índice ou um rewrite, mede de novo. O agente faz a primeira metade desse trabalho — lê o plano, cruza com o histórico do Hub e devolve a proposta com a evidência — e deixa a decisão com você. É o mesmo padrão do Copilot Agent Mode no SSMS, que já estava em preview desde o Build: raciocínio em vários passos sobre os objetos do banco, em vez de autocomplete.
+
+A ressalva honesta: tudo isso é **preview**, e o texto do Year in Review não traz benchmark, preço nem data de GA para os agentes. Também não é SQL Server on-premises: as capacidades de IA em T-SQL e os agentes vivem no mundo versionless — Azure SQL Database e SQL database no Fabric — com fuzzy string matching e regex chegando ao SQL Server 2025 via CU11 e CU5, respectivamente. Quem está no on-premises acompanha de fora, por enquanto.
+
+## Fontes
+
+- Microsoft, "Year in Review: Microsoft SQL updates in 2026", Azure SQL Dev Corner, 10/12/2026 — https://devblogs.microsoft.com/azure-sql/year-in-review-microsoft-sql-updates-in-2026/
