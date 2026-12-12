@@ -1,0 +1,56 @@
+---
+title: "Database Agents no Azure SQL: o agente investiga a consulta lenta, e o DBA decide"
+description: "No Year in Review 2026 da Microsoft, o Database Hub chega a GA e os Database Agents ficam em preview no Azure SQL Database: investigam a consulta lenta e propõem rewrite, hint e índice com evidência — e nada muda sem o DBA decidir."
+date: "2026-12-11"
+category: "IA"
+tags:
+  - IA
+  - Agentes
+  - SQL Server
+  - Azure SQL
+  - Database Hub
+published: false
+featured: false
+readingTime: "6 min"
+---
+
+O Year in Review 2026 da Microsoft SQL, publicado em 10/12, fecha o arco de um ano inteiro em torno de uma ideia: o agente não escreve só código, ele investiga o banco. O **Database Hub** saiu de early access em Atlanta para public preview em Barcelona e chegou a **GA no Ignite** — e, em cima dele, os **Database Agents** e o **Copilot in Database Hub** ficaram em **preview**.
+
+A distinção que muda a leitura é de escopo. O Hub inventaria o estate inteiro — Azure, Fabric, on-premises conectado ao Azure Arc, multicloud. Mas o preview dos Database Agents dentro do Hub é para **configurações compatíveis do Azure SQL Database**. Aparecer no Hub não significa que o agente funciona naquele banco: elastic pools, serverless de 1 vCore, Managed Instance, SQL Server em VM e SQL Server via Arc estão fora do suporte dos Agents hoje. O Azure Database for PostgreSQL Flexible Server tem um preview limitado à parte, no VS Code.
+
+## O que é o Database Hub
+
+O Database Hub, no Microsoft Fabric, junta num só lugar a visão do estate: descoberta, monitoramento e otimização, com dashboards em tempo real para Microsoft SQL, PostgreSQL e Cosmos DB. Dá para filtrar, ver fim de suporte, manutenção e problemas por grupo de bancos — e ir do achado no nível do estate direto ao recurso.
+
+**GA:** Database Hub, com inventário, saúde, performance, segurança, risco e sinais de otimização.
+
+**Também GA:** o **Database Hub CLI skill** (em skills-for-fabric). Depois da configuração, inventário, saúde, performance e segurança chegam dentro do GitHub Copilot CLI, do Copilot no VS Code, do Claude Code e do Cursor.
+
+## O fluxo real: primeiro sem LLM, IA só quando você chama
+
+Nos bancos Azure SQL habilitados, a detecção e a investigação básica dos Database Agents **não usam LLM nem consomem capacidade do Copilot**. O agente detecta a condição suportada — CPU alta, memória, I/O, consulta longa, bloqueio, índice faltando, regressão de plano —, coleta a evidência e monta o chamado com resumo, recomendação e orientação de resposta manual.
+
+A IA entra sob demanda: em casos de CPU alta ou consulta longa, o DBA pode invocar a **IA contextual**, que usa um LLM e a capacidade do Copilot atribuída pelo admin. É aí que mora o **"Analyze slow query"**: a análise da consulta capturada aparece inline, com sugestões de melhoria — e a própria documentação avisa que explicação gerada não comprova causa raiz nem recuperação da carga.
+
+O fechamento do fluxo é manual por desenho: **não dá para aplicar mudança direto do chamado**. O DBA confere a sugestão contra a evidência, aplica fora do chamado pelo processo autorizado se fizer sentido, e mede o resultado. Sugestão de índice não é ganho comprovado — é hipótese com evidência anexada.
+
+Em preview junto: o **Copilot in Database Hub**, para explorar tendências de performance, investigar problemas e fazer perguntas de follow-up em linguagem natural, com as respostas ancoradas nas informações do Hub.
+
+## SSMS é outra experiência
+
+Não confunda com o agente do SSMS. O **GitHub Copilot Agent Mode** ficou **GA em 28/09, no SSMS 22.10.2**. O que entrou em **preview em 25/11** foi a função de **ajuste de consultas** dentro dele — análise de plano, rewrite, índice e hint —, que exige **SSMS 22.12.1 ou superior**. É uma experiência separada: roda na sua estação, sobre o banco conectado no editor, enquanto os Database Agents vivem no Hub, sobre os bancos Azure SQL habilitados.
+
+## Por que isso interessa a quem vive de SQL Server
+
+Pensa no fluxo clássico de DBA: uma query lenta aparece, você abre o plano, procura o operador caro, testa um índice ou um rewrite, mede de novo. O agente faz a primeira metade desse trabalho — detecta, coleta a evidência, propõe com explicação — e deixa a decisão com você. E o detalhe de a investigação básica não gastar LLM nem capacidade do Copilot importa: o custo de IA só aparece quando o DBA chama a IA contextual.
+
+A ressalva honesta: tudo isso é **preview**, sem benchmark, preço nem data de GA para os agentes no texto do Year in Review. E não é SQL Server on-premises: quem está no on-premises aparece no inventário do Hub via Arc, mas acompanha os Agents de fora, por enquanto.
+
+## Fontes
+
+- Microsoft, "Year in Review: Microsoft SQL updates in 2026", Azure SQL Dev Corner, 10/12/2026 — https://devblogs.microsoft.com/azure-sql/year-in-review-microsoft-sql-updates-in-2026/
+- Microsoft Learn, "Database Agents (Preview)" — escopo por engine, investigação sem LLM no Azure SQL, bancos suportados e não suportados: https://learn.microsoft.com/en-us/fabric/database/hub/database-agents
+- Microsoft Learn, "Review a Database Agents performance issue" — IA contextual, "Analyze slow query" e resposta manual: https://learn.microsoft.com/en-us/fabric/database/hub/review-performance-issue?pivots=azure-sql
+- Microsoft Learn, "Database Hub" — inventário do estate (Azure, Fabric, on-premises, multicloud): https://learn.microsoft.com/en-us/fabric/database/hub/overview
+- Microsoft Learn, "Query performance tuning in SSMS GitHub Copilot Agent mode" — preview, exige SSMS 22.12.1+: https://learn.microsoft.com/en-us/ssms/github-copilot/query-performance-tuning-ssms-github-copilot
+- Verificado em 12/12 nas páginas acima: preview dos Agents no Hub só para Azure SQL Database compatível (fora: elastic pools, serverless 1 vCore, Managed Instance, SQL em VM, SQL via Arc); PostgreSQL Flexible em preview limitado no VS Code; investigação básica sem LLM e sem capacidade do Copilot; IA contextual com capacidade do admin; Agent Mode do SSMS GA em 28/09 (22.10.2) e ajuste de consultas em preview desde 25/11 (22.12.1+). Nenhum número é medição própria.
