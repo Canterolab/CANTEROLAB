@@ -27,9 +27,11 @@ export default function PrivacyPage() {
       <section className="sec wrap" aria-labelledby="o-resumo">
         <SectionHead id="o-resumo" title="O resumo" />
         <p className="a-lede" style={{ margin: 0 }}>
-          Este site não usa cookies, não usa ferramentas de analytics ou
-          rastreamento, não tem contas de usuário, comentários, newsletter nem
-          lista de e-mails. Não há base de dados de visitantes para vazar.
+          Este site não usa cookies, não tem contas de usuário, comentários,
+          newsletter nem lista de e-mails. Para saber quais artigos são lidos,
+          ele usa o Web Analytics da Vercel, que conta visualizações de página
+          de forma agregada, sem cookies e sem identificar visitantes. Não há
+          base de dados de visitantes para vazar.
         </p>
       </section>
       <section className="sec wrap" aria-labelledby="formulario">
@@ -56,8 +58,10 @@ export default function PrivacyPage() {
           >
             política de privacidade da Vercel
           </a>
-          . O CanteroLab não tem acesso a esses registros nem os usa para
-          identificar visitantes.
+          . O CanteroLab não usa esses registros para identificar visitantes;
+          o que ele consulta é apenas a estatística agregada de visualizações
+          do Web Analytics (páginas vistas e totais por país e tipo de
+          dispositivo, sem dados pessoais).
         </p>
       </section>
       <section className="sec wrap" aria-labelledby="links-externos">
@@ -85,7 +89,7 @@ export default function PrivacyPage() {
           <Link href={links.email}>{email}</Link>
         </p>
         <p className="cl-meta" style={{ marginTop: 24 }}>
-          Última atualização: 09 de dezembro de 2026.
+          Última atualização: 12 de dezembro de 2026.
         </p>
       </section>
       <div className="foot-gap" />
