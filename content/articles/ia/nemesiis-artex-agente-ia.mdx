@@ -1,0 +1,46 @@
+---
+title: "ARTEX: a falha achada com ajuda de IA foi explorada com agente de IA"
+description: "A Microsoft confirmou que observou o ARTEX, framework ofensivo agêntico, em muitos dos ataques do NemesIIS que analisou. Prazos do KEV: 12/12 para o CVE-2026-142748 e 13/12 para o CVE-2026-105519."
+date: "2026-12-12"
+category: "IA"
+tags:
+  - IA
+  - Agentes
+  - Segurança
+  - IIS
+  - NemesIIS
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Fecha o arco. O NemesIIS (CVE-2026-142748) foi descoberto por Adam Kues, da Searchlight Cyber, com apoio de IA ([relato original da descoberta](https://openai.com/index/vulnerability-response-with-ai)) — contamos aqui em 09/12. Agora a Microsoft confirmou o outro lado: no Security Blog de 11/12, a Microsoft Threat Intelligence diz que **observou diretamente o uso do ARTEX, um framework ofensivo agêntico, em muitos dos ataques do NemesIIS que analisou**, ao lado de outros frameworks não identificados.
+
+## O que é o ARTEX, segundo a Microsoft
+
+Frameworks ofensivos agênticos (AOFs, na sigla em inglês) juntam varredura de vulnerabilidades, exploração e atividade pós-invasão em fluxos rápidos e repetíveis, que se adaptam quando a primeira tentativa falha. Nos ataques que a Microsoft revisou, os operadores miraram dados sensíveis, segredos da aplicação e credenciais — o risco é o invasor manter acesso mesmo depois do patch, usando o que roubou.
+
+Duas afirmações separadas, para não misturar: o ARTEX está **confirmado** nos ataques do NemesIIS analisados pela Microsoft. Para o segundo bug, o CVE-2026-105519, há exploração ativa registrada, mas o uso de ferramentas semelhantes é **previsão** da Microsoft — ela avalia como altamente provável que os atores usem frameworks assim para acelerar também essa exploração. Não é atribuição confirmada.
+
+## Prazos do KEV: 12/12 e 13/12
+
+O catálogo KEV da CISA marca **12/12/2026** como prazo do CVE-2026-142748 (com uso conhecido em campanhas de ransomware) e **13/12/2026** para o CVE-2026-105519. São prazos para as agências civis federais dos EUA — não uma obrigação geral para todo mundo, e muito menos motivo para adiar a correção até lá.
+
+A contagem da Huntress, na telemetria dos parceiros dela, chegou a pelo menos **3.395 servidores em cerca de 3.066 organizações** até 12/12, às 13h33 UTC — um recorte da campanha, não um total mundial nem uma contagem de ataques com ARTEX. Na medição anterior, de 11/12 (3.374 servidores), o ritmo de novas invasões já tinha caído de cerca de 145 por hora no pico de 09/12 para cerca de 3 por hora, e em quase um terço daqueles servidores os atacantes foram além do exploit inicial, com payload, persistência ou comandos manuais. Hoje a Huntress também registrou ransomware implantado pouco depois da exploração num número limitado de incidentes, em hosts Windows Server 2012 R2 — que não têm patch. A fase agora é de limpeza, não só de patch.
+
+## O que fazer
+
+- **Aplique e confirme as duas atualizações aplicáveis**: o cumulativo do Windows que inclui a correção do IIS (update fora de banda de 10/12) e a atualização separada do .NET Framework (08/12). Uma não substitui a outra, e o servidor precisa reiniciar — reiniciar só o IIS ou o pool de aplicativos não completa a atualização. Confirme que o reboot aconteceu, não só que o update consta como instalado.
+- **Se houver suspeita de comprometimento, isole o servidor e preserve as evidências** — incluindo os logs do IIS — antes de reiniciar.
+- **Patch confirmado não prova que o invasor perdeu acesso.** Investigue persistência, rotacione as machineKeys e os segredos da aplicação: quem roubou a machineKey pode voltar mesmo com o servidor corrigido.
+
+O passo a passo completo, com os KBs por versão e os sinais de caça, está no nosso artigo de 11/12 sobre a invasão em massa.
+
+## Fontes
+
+- Microsoft Security Blog, "Critical ASP.NET and IIS vulnerabilities: Exploitation, mitigation, and Microsoft guidance", 11/12/2026 — observação direta do ARTEX, casos por servidor e a avaliação sobre o CVE-2026-105519: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+- Microsoft Security Blog, "Beyond patching: Protecting your business against AI-enabled attacks like ARTEX", 11/12/2026 — isolar e preservar evidências antes de reiniciar; patch não remove acesso já obtido: https://www.microsoft.com/en-us/security/blog/2026/12/11/beyond-patching-protecting-your-business-against-ai-enabled-attacks-like-artex/
+- Huntress, "Exploitation of NemesIIS (CVE-2026-142748) Targets IIS Servers Running ASP.NET", updates #7 (11/12) e #8 (12/12) — 3.374 servidores até 11/12 22h31 UTC e 3.395 até 12/12 13h33 UTC na telemetria dos parceiros; ritmo de ~145/h para ~3/h; ransomware em hosts Server 2012 R2: https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+- CISA KEV Catalog (consultado em 12/12): CVE-2026-142748 adicionado em 09/12, prazo 12/12/2026, uso em ransomware conhecido; CVE-2026-105519 adicionado em 10/12, prazo 13/12/2026. Os prazos valem para agências civis federais dos EUA.
+- CISA, alerta atualizado em 11/12/2026: https://www.cisa.gov/news-events/alerts/2026/12/10/critical-vulnerabilities-impacting-aspnet-and-net-framework-require-immediate-patching
+- Descoberta original: Adam Kues (Searchlight Cyber), com apoio de IA — ver nosso artigo de 09/12; invasão em massa e roubo de machineKey no artigo de 11/12.
