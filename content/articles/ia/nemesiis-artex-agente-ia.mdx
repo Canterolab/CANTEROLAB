@@ -14,11 +14,11 @@ featured: false
 readingTime: "4 min"
 ---
 
-Fecha o arco. O NemesIIS (CVE-2026-142748) foi descoberto por Adam Kues, da Searchlight Cyber, com apoio de IA — contamos aqui em 09/12. Agora a Microsoft confirmou o outro lado: no Security Blog de 11/12, a Microsoft Threat Intelligence diz que **observou diretamente o uso do ARTEX, um framework ofensivo agêntico, em muitos dos ataques do NemesIIS que analisou**, ao lado de outros frameworks não identificados.
+Fecha o arco. O NemesIIS (CVE-2026-142748) foi descoberto por Adam Kues, da Searchlight Cyber, com apoio de IA ([relato original da descoberta](https://openai.com/index/vulnerability-response-with-ai)) — contamos aqui em 09/12. Agora a Microsoft confirmou o outro lado: no Security Blog de 11/12, a Microsoft Threat Intelligence diz que **observou diretamente o uso do ARTEX, um framework ofensivo agêntico, em muitos dos ataques do NemesIIS que analisou**, ao lado de outros frameworks não identificados.
 
 ## O que é o ARTEX, segundo a Microsoft
 
-Frameworks ofensivos agênticos (AOFs, na sigla em inglês) juntam varredura de vulnerabilidades, exploração e atividade pós-invasão em fluxos rápidos e repetíveis, que se adaptam quando a primeira tentativa falha. Nos servidores que a Microsoft revisou, a atividade foi barulhenta, variada e adaptada ao ambiente e ao objetivo do operador: busca por `machineKey` e connection strings, tentativa de webshell, escalação de privilégio com GodPotato. Num dos casos, o `w3wp.exe` chamou o compilador `vbc.exe` e, cerca de um segundo depois, rodou `cmd /c echo artex-7421` — o ARTEX costuma escrever o próprio nome e um número de intenção nos comandos, evidência direta da presença dele.
+Frameworks ofensivos agênticos (AOFs, na sigla em inglês) juntam varredura de vulnerabilidades, exploração e atividade pós-invasão em fluxos rápidos e repetíveis, que se adaptam quando a primeira tentativa falha. Nos ataques que a Microsoft revisou, os operadores miraram dados sensíveis, segredos da aplicação e credenciais — o risco é o invasor manter acesso mesmo depois do patch, usando o que roubou.
 
 Duas afirmações separadas, para não misturar: o ARTEX está **confirmado** nos ataques do NemesIIS analisados pela Microsoft. Para o segundo bug, o CVE-2026-105519, há exploração ativa registrada, mas o uso de ferramentas semelhantes é **previsão** da Microsoft — ela avalia como altamente provável que os atores usem frameworks assim para acelerar também essa exploração. Não é atribuição confirmada.
 
