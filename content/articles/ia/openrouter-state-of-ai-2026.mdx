@@ -1,6 +1,6 @@
 ---
-title: "OpenRouter State of AI 2026: os agentes já mandam 79% dos tokens — e o preço caiu 84% sem guerra de preços"
-description: "Em novembro, agentes enviaram 79% dos tokens da OpenRouter; o preço médio por milhão caiu 84% (US$ 0,88 → US$ 0,14), puxado por cache e modelos open-weight, não por guerra de preços."
+title: "OpenRouter State of AI 2026: agentes responderam por 79% dos tokens e o preço médio caiu 84%"
+description: "Em novembro, chaves agentic enviaram 79% dos tokens da OpenRouter (21% das requisições, 54% do gasto); o preço efetivo médio por milhão de tokens pagos caiu 84% (US$ 0,88 → US$ 0,14), puxado por cache e pela mudança no mix de uso."
 date: "2026-12-11"
 category: "IA"
 tags:
@@ -14,9 +14,9 @@ featured: false
 readingTime: "6 min"
 ---
 
-A OpenRouter publicou em 08/12 o State of AI 2026, o retrato de um ano inteiro de uso real de modelos — **3,13 quatrilhões de tokens e 209 bilhões de requisições, de dezembro de 2025 a novembro de 2026**. A manchete é simples: quem mais usa IA hoje não é gente digitando num chat, é agente. Em novembro, chaves de API com comportamento agentic enviaram **79% de todos os tokens**, contra 19% em dezembro de 2025. E o preço médio por milhão de tokens pagos caiu **84% no ano, de US$ 0,88 para US$ 0,14** — sem que a causa principal fosse modelo mais barato.
+A OpenRouter publicou em 08/12 o State of AI 2026, o retrato de um ano inteiro de uso real de modelos — **3,13 quatrilhões de tokens e 209 bilhões de requisições, de dezembro de 2025 a novembro de 2026**. A manchete é simples: na OpenRouter, quem mais usa IA hoje não é gente digitando num chat, é agente. Em novembro, chaves de API classificadas como agentic enviaram **79% de todos os tokens** — contra 19% em dezembro de 2025 —, fazendo só **21% das requisições** e respondendo por **54% do gasto**. E o preço efetivo médio por milhão de tokens pagos caiu **84%, de US$ 0,88 (semana de 05/01) para US$ 0,14 (semana de 23/11)** — uma queda puxada por cache e pela mudança no mix de uso, não por modelo mais barato.
 
-A leitura que importa para quem constrói agentes — e para quem paga a conta deles — está nos três números que explicam essa queda, e no fato de que volume e gasto seguiram caminhos opostos: os tokens pagos cresceram **52x** de janeiro a novembro, mas o gasto pago cresceu só **8,4x**.
+A leitura que importa para quem constrói agentes — e para quem paga a conta deles — está nos três números que explicam essa queda, e no fato de que volume e gasto cresceram em ritmos bem diferentes: os tokens pagos cresceram **52x** de janeiro a novembro, e o gasto pago, **8,4x**.
 
 ## Os números
 
@@ -27,10 +27,10 @@ Todos os números abaixo são do relatório da OpenRouter, não medição própr
 | Tokens processados | 5,4 tri por semana (semana de 01/12/2025) | 250 tri na última semana cheia de novembro |
 | Tokens de agentes | 19% | 79% |
 | Tokens de modelos open-weight | 31% | 73% (semana de 09/11) / 78% (semana de 23/11) |
-| Preço médio por 1 mi de tokens pagos | US$ 0,88 | US$ 0,14 (−84%) |
+| Preço efetivo médio por 1 mi de tokens pagos | US$ 0,88 | US$ 0,14 (−84%) |
 | Tokens pagos vs. gasto pago (jan → nov) | — | tokens 52x, gasto 8,4x |
 
-O marco que o relatório data com precisão: **06/02/2026 foi o primeiro dia em que os agentes usaram mais tokens que os humanos**. Na semana de 09/11, a diferença já era de **8,3x**.
+O marco que o relatório data com precisão: **06/02/2026 foi o primeiro dia em que os agentes usaram mais tokens que os humanos**. Na semana de 23/11, a diferença já era de **8,3x**.
 
 ## O agente lê o próprio trabalho dezenas de vezes
 
@@ -40,9 +40,9 @@ O motivo é estrutural: o agente relê o próprio contexto a cada passo — inst
 
 A resposta da indústria foi guardar contexto: na semana de 01/12/2025, **55%** dos tokens de entrada dos agentes vinham do cache; na semana de 09/11, **91%**. As chaves humanas foram de 20% para 27% no mesmo período.
 
-## Por que o preço caiu 84% — e não foi guerra de preços
+## Por que o preço caiu 84%: cache e mudança no mix de uso
 
-A história tentadora é a de uma guerra de preços entre laboratórios. Os dados da OpenRouter apontam para outro lugar. Da queda de 84% no preço médio:
+A história tentadora é a de uma guerra de preços entre laboratórios. Os dados da OpenRouter apontam para outro lugar. Os principais fatores da queda de 84% no preço efetivo médio (os quatro somam 80 dos 84 pontos):
 
 | Motor da queda | Contribuição |
 | --- | --- |
@@ -79,14 +79,14 @@ Três lições diretas do relatório para quem constrói ou paga por agentes:
 
 1. **Otimize para cache antes de trocar de modelo.** Prefixos estáveis — system prompt, definições de ferramentas — no início da requisição. O custo do agente é, na maior parte, o custo de reler contexto.
 2. **Roteie por valor da tarefa, não por preço do token.** Modelo aberto e barato para os passos de alto volume, modelo de fronteira onde o erro custa dinheiro. O token mais barato raramente é a tarefa mais barata.
-3. **Não prenda o sistema a um modelo.** Se metade do mercado gira de modelo dentro de um trimestre, prompts e avaliações precisam ser portáteis. E meça **custo por tarefa, não por token**: o preço por token caiu 84%, mas desde o início de outubro o gasto semanal já não acompanha o crescimento dos tokens — sinal de que os times passaram a gerenciar custo com mais urgência.
+3. **Não prenda o sistema a um modelo.** Se metade do mercado gira de modelo dentro de um trimestre, prompts e avaliações precisam ser portáteis. E meça **custo por tarefa, não por token**: o preço por token caiu 84%, mas desde o início de outubro o gasto semanal já não acompanha o crescimento dos tokens — e o relatório levanta a hipótese de que os times passaram a gerenciar custo com mais urgência.
 
 ## As ressalvas
 
 - **Viés de seleção.** Usuários da OpenRouter escolhem um roteador multi-modelo — o que puxa a amostra para desenvolvedores preocupados com custo e dispostos a experimentar. Tráfego direto para OpenAI, Anthropic ou Google, e modelos rodados em servidores próprios, não entram nos números.
-- **As etiquetas são da OpenRouter.** "Agentic" e "humano" descrevem o comportamento da chave de API num classificador de sete sinais (taxa de tool call, intervalo entre requisições, turns por requisição, entre outros): acima de 0,5 é agentic, abaixo de 0,25 é humano, o resto é misto. Uma pessoa supervisionando de perto uma chave agentic continua contando como agentic.
+- **As etiquetas são da OpenRouter.** "Agentic" e "humano" descrevem o comportamento da chave de API num classificador de sete sinais (taxa de tool call, intervalo entre requisições, turns por requisição, entre outros): nota de 0,5 ou mais é agentic, abaixo de 0,25 é humano, o resto é misto. Uma pessoa supervisionando de perto uma chave agentic continua contando como agentic.
 - **Gasto não é valor.** Participação em tokens e em gasto são aproximações de utilidade — o próprio relatório diz que a medida é imprecisa.
-- **A OpenRouter não é observadora neutra.** Ela ganha com o tráfego que roteia — e, em agosto, a Stripe anunciou a aquisição da empresa. O relatório é dado de plataforma, não censo do mercado.
+- **A OpenRouter não é observadora neutra.** Ela ganha com o tráfego que roteia — e a Stripe, que anunciou o acordo de aquisição em agosto e concluiu a compra em novembro, é a dona da plataforma. O relatório é dado de plataforma, não censo do mercado.
 
 ## Fontes
 
@@ -94,4 +94,5 @@ Três lições diretas do relatório para quem constrói ou paga por agentes:
 - ExplainX — "OpenRouter State of AI 2026: 3.1 Quadrillion Tokens Read" (resumo com a tabela de motores da queda de preço): https://explainx.ai/blog/openrouter-state-of-ai-2026-3-1-quadrillion-tokens-agents-79-percent-open-weight-73-percent-december-2026
 - i10X — "OpenRouter State of AI 2026: Agents, Caching, Open Weights" (tabela agente vs. humano, cache 91% vs. 27%): https://i10x.ai/news/openrouter-state-of-ai-2026-agents-79-percent-tokens-caching-open-weight
 - SaaStr — "Tokens Up 52×, Spend Up Just 8.4×: 5 Big Learnings From The Latest OpenRouter AI Report" (52x tokens, 8,4x gasto, 84% dos tokens em modelos com menos de 3 meses): https://www.saastr.com/tokens-up-52x-spend-up-just-8-4x-5-big-learnings-from-the-latest-openrouter-ai-report/
-- Verificado em 11/12: 79% de tokens agentic, 86.200 vs. 3.500 tokens por requisição, 73%/78% open-weight, US$ 0,88 → US$ 0,14, decomposição 33/28/16/3 pontos e 82% dos tokens em modelos com menos de 3 meses conferidos no relatório original da OpenRouter, com convergência nos resumos da ExplainX, i10X e SaaStr; nenhum número é medição própria.
+- Stripe — "What 3.13 quadrillion tokens processed on OpenRouter show about the AI economy in 2026" (08/12; aquisição concluída em novembro; preço médio por milhão de tokens pagos da primeira semana cheia de janeiro à semana de 23/11): https://stripe.com/blog/analyzing-quadrillions-of-tokens-processed-on-openrouter-2026
+- Verificado em 11 e 12/12: 79% de tokens agentic (21% das requisições, 54% do gasto), 8,3x na semana de 23/11, classificador com nota ≥ 0,5, 86.200 vs. 3.500 tokens por requisição, 73%/78% open-weight, US$ 0,88 → US$ 0,14, decomposição 33/28/16/3 pontos (principais fatores, somam 80 dos 84) e 82% dos tokens em modelos com menos de 3 meses conferidos no relatório original da OpenRouter e no blog da Stripe, com convergência nos resumos da ExplainX, i10X e SaaStr; nenhum número é medição própria.
