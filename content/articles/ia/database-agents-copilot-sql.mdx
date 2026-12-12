@@ -16,7 +16,7 @@ readingTime: "6 min"
 
 O Year in Review 2026 da Microsoft SQL, publicado em 10/12, fecha o arco de um ano inteiro em torno de uma ideia: o agente não escreve só código, ele investiga o banco. O **Database Hub** saiu de early access em Atlanta para public preview em Barcelona e chegou a **GA no Ignite** — e, em cima dele, os **Database Agents** e o **Copilot in Database Hub** ficaram em **preview**.
 
-A distinção que muda a leitura é de escopo. O Hub inventaria o estate inteiro — Azure, Fabric, on-premises conectado ao Azure Arc, multicloud. Mas o preview dos Database Agents dentro do Hub é para **configurações compatíveis do Azure SQL Database**. Aparecer no Hub não significa que o agente funciona naquele banco: elastic pools, serverless de 1 vCore, Managed Instance, SQL Server em VM e SQL Server via Arc estão fora do suporte dos Agents hoje. O Azure Database for PostgreSQL Flexible Server tem um preview limitado à parte, no VS Code.
+A distinção que muda a leitura é de escopo. O Hub reúne os recursos compatíveis aos quais você tem acesso — Azure, Fabric, on-premises conectado ao Azure Arc, multicloud —, e a cobertura varia por serviço, região e configuração. Mas o preview dos Database Agents dentro do Hub é para **configurações compatíveis do Azure SQL Database**. Aparecer no Hub não significa que o agente funciona naquele banco: elastic pools, serverless de 1 vCore, Managed Instance, SQL Server em VM e SQL Server via Arc estão fora do suporte dos Agents hoje. O Azure Database for PostgreSQL Flexible Server tem um preview limitado à parte, no VS Code.
 
 ## O que é o Database Hub
 
@@ -38,11 +38,11 @@ Em preview junto: o **Copilot in Database Hub**, para explorar tendências de pe
 
 ## SSMS é outra experiência
 
-Não confunda com o agente do SSMS. O **GitHub Copilot Agent Mode** ficou **GA em 28/09, no SSMS 22.10.2**. O que entrou em **preview em 25/11** foi a função de **ajuste de consultas** dentro dele — análise de plano, rewrite, índice e hint —, que exige **SSMS 22.12.1 ou superior**. É uma experiência separada: roda na sua estação, sobre o banco conectado no editor, enquanto os Database Agents vivem no Hub, sobre os bancos Azure SQL habilitados.
+Não confunda com o agente do SSMS. O **GitHub Copilot Agent Mode** ficou **GA em 28/09, no SSMS 22.10.2**. O que entrou em **preview em 25/11** foi a função de **ajuste de consultas** dentro dele — análise de plano, rewrite, índice e hint —, que exige **SSMS 22.12.1 ou superior**. É uma experiência separada: é usado no editor conectado ao banco, enquanto os Database Agents vivem no Hub, sobre os bancos Azure SQL habilitados. E a recomendação explícita da Microsoft nesta prévia é testar o ajuste de consultas só em ambiente de dev/teste.
 
 ## Por que isso interessa a quem vive de SQL Server
 
-Pensa no fluxo clássico de DBA: uma query lenta aparece, você abre o plano, procura o operador caro, testa um índice ou um rewrite, mede de novo. O agente faz a primeira metade desse trabalho — detecta, coleta a evidência, propõe com explicação — e deixa a decisão com você. E o detalhe de a investigação básica não gastar LLM nem capacidade do Copilot importa: o custo de IA só aparece quando o DBA chama a IA contextual.
+Pensa no fluxo clássico de DBA: uma query lenta aparece, você abre o plano, procura o operador caro, testa um índice ou um rewrite, mede de novo. O agente faz a primeira metade desse trabalho — detecta, coleta a evidência, propõe com explicação — e deixa a decisão com você. E o detalhe de a investigação básica não gastar LLM nem capacidade do Copilot importa: a IA contextual consome capacidade do Copilot quando o DBA a invoca.
 
 A ressalva honesta: tudo isso é **preview**, sem benchmark, preço nem data de GA para os agentes no texto do Year in Review. E não é SQL Server on-premises: quem está no on-premises aparece no inventário do Hub via Arc, mas acompanha os Agents de fora, por enquanto.
 
