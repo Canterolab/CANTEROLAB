@@ -14,7 +14,7 @@ featured: false
 readingTime: "6 min"
 ---
 
-A OpenRouter publicou em 08/12 o State of AI 2026, o retrato de um ano inteiro de uso real de modelos — **3,13 quatrilhões de tokens e 209 bilhões de requisições, de dezembro de 2025 a novembro de 2026**. A manchete é simples: na OpenRouter, quem mais usa IA hoje não é gente digitando num chat, é agente. Em novembro, chaves de API classificadas como agentic enviaram **79% de todos os tokens** — contra 19% em dezembro de 2025 —, fazendo só **21% das requisições** e respondendo por **54% do gasto**. E o preço efetivo médio por milhão de tokens pagos caiu **84%, de US$ 0,88 (semana de 05/01) para US$ 0,14 (semana de 23/11)** — uma queda puxada por cache e pela mudança no mix de uso, não por modelo mais barato.
+A OpenRouter publicou em 08/12 o State of AI 2026, o retrato de um ano inteiro de uso real de modelos — **3,13 quatrilhões de tokens e 209 bilhões de requisições, de dezembro de 2025 a novembro de 2026**. A manchete é simples: na OpenRouter, quem mais usa IA hoje não é gente digitando num chat, é agente. Em novembro, chaves de API classificadas como agentic enviaram **79% de todos os tokens** — contra 19% em dezembro de 2025 —, fazendo só **21% das requisições** e respondendo por **54% do gasto**. E o preço efetivo médio por milhão de tokens pagos caiu **84%, de US$ 0,88 (semana de 05/01) para US$ 0,14 (semana de 23/11)** — uma queda puxada principalmente por cache e pela mudança no mix de uso.
 
 A leitura que importa para quem constrói agentes — e para quem paga a conta deles — está nos três números que explicam essa queda, e no fato de que volume e gasto cresceram em ritmos bem diferentes: os tokens pagos cresceram **52x** de janeiro a novembro, e o gasto pago, **8,4x**.
 
@@ -51,7 +51,7 @@ A história tentadora é a de uma guerra de preços entre laboratórios. Os dado
 | Mix mais pesado em input | 16 pontos |
 | Modelos novos lançados mais baratos | 3 pontos |
 
-Ou seja: **77 dos 84 pontos vieram de como o tráfego mudou, não de quanto os modelos custam**. Modelos sucessores até ficaram mais baratos em várias famílias — o Haiku 5.5 lançou 85% abaixo do Haiku 4.5 — mas isso moveu pouco o agregado. O preço caiu porque o trabalho passou a ser reler contexto em cache, em modelos abertos, com requisições cada vez mais dominadas por input.
+Ou seja: **77 dos 84 pontos vieram de como o tráfego mudou, não de quanto os modelos custam**. Modelos sucessores até ficaram mais baratos em várias famílias — o Haiku 5.5 saiu 85% abaixo do Haiku 4.5 na comparação com o mesmo mix de tokens de janeiro — mas isso moveu pouco o agregado. O preço caiu porque o trabalho passou a ser reler contexto em cache, em modelos abertos, com requisições cada vez mais dominadas por input.
 
 ## Open-weight ganha em volume, fechado ganha em dinheiro
 
@@ -79,7 +79,7 @@ Três lições diretas do relatório para quem constrói ou paga por agentes:
 
 1. **Otimize para cache antes de trocar de modelo.** Prefixos estáveis — system prompt, definições de ferramentas — no início da requisição. O custo do agente é, na maior parte, o custo de reler contexto.
 2. **Roteie por valor da tarefa, não por preço do token.** Modelo aberto e barato para os passos de alto volume, modelo de fronteira onde o erro custa dinheiro. O token mais barato raramente é a tarefa mais barata.
-3. **Não prenda o sistema a um modelo.** Se metade do mercado gira de modelo dentro de um trimestre, prompts e avaliações precisam ser portáteis. E meça **custo por tarefa, não por token**: o preço por token caiu 84%, mas desde o início de outubro o gasto semanal já não acompanha o crescimento dos tokens — e o relatório levanta a hipótese de que os times passaram a gerenciar custo com mais urgência.
+3. **Não prenda o sistema a um modelo.** Se, na OpenRouter, 82% dos tokens de outubro foram para modelos lançados há menos de três meses, prompts e avaliações precisam ser portáteis. E meça **custo por tarefa, não por token**: o preço por token caiu 84%, mas desde o início de outubro o gasto semanal já não acompanha o crescimento dos tokens — e o relatório levanta a hipótese de que os times passaram a gerenciar custo com mais urgência.
 
 ## As ressalvas
 
@@ -93,6 +93,6 @@ Três lições diretas do relatório para quem constrói ou paga por agentes:
 - OpenRouter — "State of AI 2026" (08/12, relatório original, Partes I a V): https://openrouter.ai/state-of-ai/2026
 - ExplainX — "OpenRouter State of AI 2026: 3.1 Quadrillion Tokens Read" (resumo com a tabela de motores da queda de preço): https://explainx.ai/blog/openrouter-state-of-ai-2026-3-1-quadrillion-tokens-agents-79-percent-open-weight-73-percent-december-2026
 - i10X — "OpenRouter State of AI 2026: Agents, Caching, Open Weights" (tabela agente vs. humano, cache 91% vs. 27%): https://i10x.ai/news/openrouter-state-of-ai-2026-agents-79-percent-tokens-caching-open-weight
-- SaaStr — "Tokens Up 52×, Spend Up Just 8.4×: 5 Big Learnings From The Latest OpenRouter AI Report" (52x tokens, 8,4x gasto, 84% dos tokens em modelos com menos de 3 meses): https://www.saastr.com/tokens-up-52x-spend-up-just-8-4x-5-big-learnings-from-the-latest-openrouter-ai-report/
+- SaaStr — "Tokens Up 52×, Spend Up Just 8.4×: 5 Big Learnings From The Latest OpenRouter AI Report" (52x tokens, 8,4x gasto): https://www.saastr.com/tokens-up-52x-spend-up-just-8-4x-5-big-learnings-from-the-latest-openrouter-ai-report/
 - Stripe — "What 3.13 quadrillion tokens processed on OpenRouter show about the AI economy in 2026" (08/12; aquisição concluída em novembro; preço médio por milhão de tokens pagos da primeira semana cheia de janeiro à semana de 23/11): https://stripe.com/blog/analyzing-quadrillions-of-tokens-processed-on-openrouter-2026
 - Verificado em 11 e 12/12: 79% de tokens agentic (21% das requisições, 54% do gasto), 8,3x na semana de 23/11, classificador com nota ≥ 0,5, 86.200 vs. 3.500 tokens por requisição, 73%/78% open-weight, US$ 0,88 → US$ 0,14, decomposição 33/28/16/3 pontos (principais fatores, somam 80 dos 84) e 82% dos tokens em modelos com menos de 3 meses conferidos no relatório original da OpenRouter e no blog da Stripe, com convergência nos resumos da ExplainX, i10X e SaaStr; nenhum número é medição própria.
