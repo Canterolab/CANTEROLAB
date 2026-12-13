@@ -1,0 +1,41 @@
+---
+title: "Decision models no Copilot: até 32 perguntas estruturadas numa chamada, sem um turno de chat"
+description: "Decision models em public preview no Copilot: sim/não e múltipla escolha no SDK e na CLI headless; pontuação só no SDK. Até 32 perguntas estruturadas numa chamada."
+date: "2026-12-13"
+category: "IA"
+tags:
+  - IA
+  - Agentes
+  - GitHub Copilot
+  - Decision models
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+No artigo de 10/12 sobre o Decision-1.1, a tese era que modelo de decisão virou categoria: em vez de gerar texto, ele responde pergunta estruturada — sim ou não, uma escolha entre opções, um score — com probabilidade. Ontem, 12/12, o GitHub colocou essa categoria dentro do fluxo de desenvolvimento: **decision models em public preview no Copilot**, em todos os planos, para uso programático e headless.
+
+O caso de uso que o próprio GitHub descreve é o de quem opera agente e automação: chamadas de classificação ou roteamento — essa issue precisa escalar? qual ferramenta ou workflow chamar? que nota essa saída merece? — sem um turno de chat para isso. É a mesma pergunta da triagem de ticket: escalar, duplicado, toca pagamentos, pode rotular sozinho. Só que agora a resposta volta tipada, numa passada só — e são perguntas sobre o mesmo contexto, não ações executadas.
+
+## Como se chama
+
+São duas superfícies, e nenhuma delas é o seletor de modelos do editor — decision models **não aparecem nos seletores interativos**:
+
+- **Copilot SDK:** o RPC `decisions.ask` aceita **até 32 perguntas estruturadas sobre um contexto compartilhado** numa única requisição — sim/não, múltipla escolha e score. Um diff, uma issue ou um ticket pode passar por uma bateria inteira de verificações de uma vez. Para descobrir quais modelos a conta alcança, `models.list`; o anúncio nomeia dois: `gpt-6-luna-decisions` (OpenAI) e `microsoft-decision-1-1` — o mesmo Decision-1.1 do artigo anterior, agora como opção dentro do Copilot.
+- **CLI headless:** qualquer cliente ou workflow do Copilot invoca com `copilot -p --decision`, contexto compartilhado via stdin, saída em texto conciso ou JSONL para script, skill e pipeline. Na CLI, os tipos são booleano e múltipla escolha — score fica no SDK.
+
+## O que não foi publicado
+
+O anúncio é curto e o que falta importa tanto quanto o que veio: **o anúncio não informa como o preview é cobrado, nem divulga latência medida, limites numéricos de requisição ou data de disponibilidade geral**. Não dá para saber ainda se decision model cobra premium request, crédito de IA ou outra coisa — e qualquer conta de custo hoje seria chute.
+
+E atenção ao que os números significam, porque são dois: no SDK, `probability` numa pergunta sim/não é a probabilidade atribuída ao "sim"; já `confidence` em múltipla escolha mede quanto as probabilidades se concentram na opção líder — não é a chance de acerto. Exemplo fictício: sugerir o rótulo de um chamado entre "fiscal", "rede" e "acesso" com confidence alto só diz que o modelo concentrou a aposta em uma opção, não que ela está certa. Empate, recusa ou ação de alto impacto vão para revisão humana mesmo com número alto — e calibração continua sem promessa, então limiar se mede nos seus próprios dados.
+
+## Por que isso interessa aqui
+
+Porque fecha o arco do artigo anterior: decision model deixou de ser produto de um fornecedor e virou peça do plano de controle — o mesmo GitHub que a GH-600 cobra saber operar. Classificar e rotear antes de chamar o modelo maior, com resposta estruturada que o seu fluxo pode registrar, é o tipo de peça que separa agente de produção de agente de demonstração — lembrando que resposta estruturada, por si só, não cria trilha de auditoria; quem cria é o registro que você faz dela. Quando o GitHub publicar preço e sair do preview, a conta de onde isso entra no fluxo fica fazível. Por enquanto, é preview: nome de modelo, formato de RPC e flag podem mudar.
+
+## Fontes
+
+- GitHub Changelog, "Decision models in GitHub Copilot" (12/12/2026) — public preview em todos os planos, uso programático/headless, `decisions.ask` até 32 perguntas, `models.list`, `copilot -p --decision`, fora dos seletores interativos: https://blog.github.com/changelog/2026-12-12-decision-models-in-github-copilot-cli-and-sdk/
+- Copilot SDK (Go), tipos de resposta de decisão — `probability` em sim/não, `confidence` em múltipla escolha: https://pkg.go.dev/github.com/github/copilot-sdk/go/rpc#DecisionAnswerBoolean
+- CanteroLab, "Agentes que sobrevivem à queda: Durable Task GA e Decision-1.1" (10/12/2026) — contexto do Decision-1.1: https://canterolab.com.br/artigos/ia/agentes-durable-task-decision-1-1
