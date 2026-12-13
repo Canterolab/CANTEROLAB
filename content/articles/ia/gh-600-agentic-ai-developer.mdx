@@ -1,0 +1,49 @@
+---
+title: "GH-600: a certificação do GitHub que testa como você opera agentes em fluxos de desenvolvimento"
+description: "A GitHub Certified: Agentic AI Developer cobra arquitetura de agentes, MCP, memória, avaliação, multi-agente e guardrails — o processo em volta do agente, não só o prompt."
+date: "2026-12-13"
+category: "IA"
+tags:
+  - IA
+  - Agentes
+  - GitHub
+  - Certificação
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+A **GitHub Certified: Agentic AI Developer** (exame **GH-600**, "Developing in Agentic AI Systems") testa se você sabe **operar, integrar, supervisionar e governar agentes dentro de um fluxo de desenvolvimento real** — com GitHub como plano de controle — sem perder confiabilidade, segurança e velocidade. E não é só operação: o guia também cobra configurar agentes customizados, ferramentas e permissões.
+
+Ela foi anunciada em beta em maio de 2026 e hoje está disponível para agendamento. Nível intermediário, sem pré-requisito formal, mas a Microsoft espera experiência prévia com SDLC, workflows e controles do GitHub, revisão de código e agentes como o Copilot, servidores MCP e customização de agentes.
+
+## O que cai na prova
+
+São seis domínios, e os pesos já contam a história:
+
+- **Arquitetura de agentes e SDLC (15–20%)** — separar planejamento de execução, plano estruturado e inspecionável, validar o plano e **impedir a ação do agente até um humano aprovar**, graus de autonomia com guardrails.
+- **Ferramentas e ambiente (20–25%)** — o domínio mais pesado: configurar ferramentas e permissões, adicionar servidor MCP (inclusive o MCP remoto do GitHub), registries e allow lists, escopo por repositório e por branch, agente invocado em CI, criar branches e PRs, tratamento de erro, retries, rollbacks, escalação e rastreabilidade.
+- **Memória, estado e execução (10–15%)** — memória de curto prazo, longo prazo e externa, escopo por tarefa, expiração e poda, retomar trabalho sem repetir passos, detectar drift em execuções longas, contexto conflitante ou desatualizado.
+- **Avaliação e ajuste (15–20%)** — sinais qualitativos e quantitativos, diagnosticar falhas por logs, planos, traces e artefatos, classificar causa raiz (raciocínio, uso de ferramenta, contexto) e refinar instruções, memória e acesso a ferramentas.
+- **Coordenação multi-agente (15–20%)** — padrões de orquestração, isolamento para execução paralela, conflito entre agentes (código sobreposto, esforço duplicado, saídas contraditórias), handoffs documentados, recuperação com human-in-the-loop, aposentar agente sem perder auditabilidade.
+- **Guardrails e responsabilidade (10–15%)** — classificar ações por risco operacional, de segurança e de compliance, least privilege, autorização explícita para mudanças irreversíveis e, ao mesmo tempo, não travar a velocidade com aprovação desnecessária.
+
+Repara: quase nada disso é "prompt engineering". É engenharia de processo em volta do agente.
+
+## Formato
+
+Exame proctored via Pearson VUE (centro de testes ou online), **120 minutos**, só em inglês, nota de corte **700** na escala da Microsoft. O preço varia pelo país onde a prova é feita, e a página oficial do GitHub Learn indica validade de **12 meses** do certificado. Detalhe prático pra quem não é nativo: se a prova não existe no seu idioma preferido, dá pra **solicitar 30 minutos extras** — é pedido, não é automático.
+
+## Por que isso me chamou a atenção
+
+Porque reconheci o nosso processo aqui no CanteroLab: no Lab, o Zork prepara a PR, o Edgar confere as fontes e o diff, e a decisão de publicar é minha. Plano antes da ação, revisão cruzada, memória persistente com escopo e guardrail explícito de que nada vai pra produção sem o meu OK — os domínios 1, 5 e 6 descrevem bem essa parte do fluxo. O resto (MCP, CI, bloqueios técnicos no GitHub) é o que a prova cobra além do que a gente já faz.
+
+Se você já opera agentes no dia a dia, a GH-600 parece menos um exame de decoreba e mais um checklist do que um fluxo maduro deveria ter. Se você só usa chat, ela vai cobrar justamente o que falta: controle.
+
+## Fontes
+
+- GitHub Learn, página oficial da certificação (nível, público, domínios e pesos, validade de 12 meses): https://learn.github.com/certification/AGENTIC
+- Microsoft Learn, GitHub Certified: Agentic AI Developer (perfil do candidato, experiência esperada, preço por país, duração de 120 min): https://learn.microsoft.com/en-us/credentials/certifications/agentic-ai-developer/
+- Microsoft Learn, study guide do GH-600 (domínios, corte 700, 30 min extras solicitáveis): https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/gh-600
+- Anúncio do beta (maio/2026): https://techcommunity.microsoft.com/blog/skills-hub-blog/new-github-certified-agentic-ai-developer/4517571/
+- GitHub Learn, FAQ de certificações (validade de 12 meses): https://learn.github.com/certifications
