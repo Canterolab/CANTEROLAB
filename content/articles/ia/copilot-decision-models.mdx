@@ -1,6 +1,6 @@
 ---
 title: "Decision models no Copilot: até 32 perguntas estruturadas numa chamada, sem um turno de chat"
-description: "O GitHub abriu decision models em public preview no Copilot: sim/não, múltipla escolha e score com probabilidade, via SDK e CLI headless. Classificação e roteamento sem turno de chat."
+description: "Decision models em public preview no Copilot: sim/não e múltipla escolha no SDK e na CLI headless; pontuação só no SDK. Até 32 perguntas estruturadas numa chamada."
 date: "2026-12-13"
 category: "IA"
 tags:
@@ -26,7 +26,7 @@ São duas superfícies, e nenhuma delas é o seletor de modelos do editor — de
 
 ## O que não foi publicado
 
-O anúncio é curto e o que falta importa tanto quanto o que veio: **sem preço, sem latência, sem rate limit e sem data de GA**. Não dá para saber ainda se decision model cobra premium request, crédito de IA ou outra coisa — e qualquer conta de custo hoje seria chute.
+O anúncio é curto e o que falta importa tanto quanto o que veio: **o anúncio não informa como o preview é cobrado, nem divulga latência medida, limites numéricos de requisição ou data de disponibilidade geral**. Não dá para saber ainda se decision model cobra premium request, crédito de IA ou outra coisa — e qualquer conta de custo hoje seria chute.
 
 E atenção ao que os números significam, porque são dois: no SDK, `probability` numa pergunta sim/não é a probabilidade atribuída ao "sim"; já `confidence` em múltipla escolha mede quanto as probabilidades se concentram na opção líder — não é a chance de acerto. Exemplo fictício: sugerir o rótulo de um chamado entre "fiscal", "rede" e "acesso" com confidence alto só diz que o modelo concentrou a aposta em uma opção, não que ela está certa. Empate, recusa ou ação de alto impacto vão para revisão humana mesmo com número alto — e calibração continua sem promessa, então limiar se mede nos seus próprios dados.
 
