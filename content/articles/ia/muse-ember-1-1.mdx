@@ -1,6 +1,6 @@
 ---
-title: "Muse Ember 1.1: o modelo pequeno da Meta que bate o Haiku 5.5 por US$ 0,08 a tarefa — e está grátis até 15/12"
-description: "O Muse Ember 1.1 (08/12) é o modelo mais barato da Meta para o trabalho repetido dos agentes: índice 41 e US$ 0,077 por tarefa, contra US$ 0,411 do Haiku 5.5. Grátis até 15/12 — mas a alucinação subiu para 24,2%."
+title: "Muse Ember 1.1: US$ 0,077 por tarefa no benchmark da Artificial Analysis"
+description: "O Muse Ember 1.1 (08/12) é o modelo pequeno da Meta para o trabalho repetido dos agentes: índice 41 e US$ 0,077 por tarefa no benchmark da Artificial Analysis, contra US$ 0,411 do Haiku 5.5 — mas a alucinação subiu para 24,2%."
 date: "2026-12-10"
 category: "IA"
 tags:
@@ -14,7 +14,7 @@ featured: false
 readingTime: "5 min"
 ---
 
-A Meta lançou em 08/12 o Muse Ember 1.1, a segunda versão do menor modelo da família Muse — e o número que importa não é o tamanho, é o custo por tarefa: **US$ 0,077** no índice do Artificial Analysis, contra US$ 0,136 do Ember 1.0 e **US$ 0,411 do Claude Haiku 5.5**. O modelo está **grátis na Meta Model API até 15/12** (23h59 no horário do Pacífico), e depois passa a custar US$ 0,07 por milhão de tokens de entrada e US$ 0,35 por milhão de tokens de saída.
+A Meta lançou em 08/12 o Muse Ember 1.1, a segunda versão do menor modelo da família Muse — e o número que importa não é o tamanho, é o custo por tarefa: **US$ 0,077** no índice do Artificial Analysis, contra US$ 0,136 do Ember 1.0 e **US$ 0,411 do Claude Haiku 5.5**. O valor é do benchmark — a preço de tabela e com esforço máximo, não uma tarifa fixa por tarefa. Na Meta Model API, o preço de tabela é US$ 0,07 por milhão de tokens de entrada e US$ 0,35 por milhão de tokens de saída.
 
 A ideia da Meta é explícita: Ember não é o modelo que planeja. É o operário do agente — o que executa centenas de vezes por sessão as subtarefas de código, as chamadas de ferramenta, o roteamento e a extração de documentos, enquanto um modelo maior (o Muse Wonder, na família) fica com o planejamento. Para quem constrói agentes, é aí que o custo mora.
 
@@ -40,28 +40,28 @@ Segundo a Meta, três coisas:
 - **Mais barato.** Preço por token 30% abaixo do Ember 1.0, leitura de cache 50% mais barata (US$ 0,002 por milhão de tokens), e fim do adicional de contexto longo — o preço é o mesmo em toda a janela de contexto.
 - **Contexto maior.** Janela de **1.048.576 tokens** de entrada e até 524.288 tokens de saída. Com 256K tokens de contexto, a Meta diz que o custo por token gerado fica parecido com o do Ember 1.0 com 48K.
 
-O modelo é multimodal — aceita texto, imagem, áudio e vídeo — e os pesos **não são públicos**: ele é acessado como modelo hospedado, pela Meta Model API ou por parceiros de nuvem. O ID do modelo na API é `muse-ember-1.1`, e no OpenRouter há endpoint gratuito em `meta/muse-ember-1.1:free` (com rate limit).
+O modelo é multimodal — aceita texto, imagem, áudio e vídeo — e os pesos **não são públicos**: ele é acessado como modelo hospedado, pela Meta Model API ou por parceiros de nuvem. O ID do modelo na API é `muse-ember-1.1`, e no OpenRouter há a variante `meta/muse-ember-1.1:free`, com condições próprias.
 
-## Como testar de graça — e o limite
+## A promoção de lançamento — sem prazo único
 
-O período gratuito vale na Meta Model API de 08/12 até **23h59 (Pacífico) de 15/12**, com limite de 150 requisições e 3.000.000 de tokens por minuto. No OpenRouter, o endpoint gratuito também existe, com limites próprios de requisição por minuto e por dia.
-
-O prazo é o ponto: faltam 5 dias. Se a ideia é comparar o Ember 1.1 com o que você já usa para subtarefas de agente, o teste é agora — depois do dia 15, o mesmo uso passa a ser cobrado, ainda que barato.
+No lançamento, a Meta ofereceu um período gratuito na Model API, mas as próprias páginas divergem sobre o prazo: o anúncio de pesquisa fala em 15/12, o post para desenvolvedores lista 8 a 14/12, e a variante `:free` do OpenRouter tem condições próprias. Não dá para cravar um único prazo de cobrança — antes de contar com gratuidade, confira as condições no provedor que você for usar.
 
 ## E o Qwen4 e o Nemotron?
 
 Na linha dos artigos do Lab sobre modelos para rodar e medir: o Ember 1.1 é um caso diferente dos dois. O Qwen4-35B-A3B e o Nemotron-Cascade-14B são modelos abertos, com pesos para baixar e rodar no Ollama — o Ember 1.1 é fechado e hospedado. Não dá para baixar, não dá para rodar local, e não dá para medir latência na sua máquina.
 
-O que ele permite medir, de graça até 15/12, é outra coisa: **quanto custa, em dinheiro e em acerto, delegar as subtarefas repetidas do agente a um modelo pequeno**. É o experimento certo para quem está desenhando um agente como o Edgar — planeja com um modelo grande, executa o volume com um pequeno — e quer o número real antes de decidir a arquitetura.
+O que ele permite medir é outra coisa: **quanto custa, em dinheiro e em acerto, delegar as subtarefas repetidas do agente a um modelo pequeno**. É o experimento certo para quem está desenhando um agente como o Edgar — planeja com um modelo grande, executa o volume com um pequeno — e quer o número real antes de decidir a arquitetura.
 
 ## Fechamento
 
-O Ember 1.1 não é o modelo mais inteligente do mercado, e a Meta nem tenta vender isso. É o modelo mais barato por tarefa que já passou o Haiku 5.5 no índice geral — com a ressalva de que alucina mais e perde no benchmark de engenharia real. Para o trabalho repetido dos agentes, onde cada chamada é verificada e o custo se multiplica por centenas, essa é exatamente a troca que vale testar. E o teste é grátis até segunda-feira.
+O Ember 1.1 não é o modelo mais inteligente do mercado, e a Meta nem tenta vender isso. Nesse benchmark, superou o Haiku 5.5 no índice geral com menor custo por tarefa — com a ressalva de que alucina mais e perde no benchmark de engenharia real. Para o trabalho repetido dos agentes, onde cada chamada é verificada e o custo se multiplica por centenas, essa é exatamente a troca que vale testar.
 
 ## Fontes
 
 - Meta — "Muse Ember 1.1: Pushing the Intelligence-Efficiency Frontier" (post de lançamento, 08/12): https://research.meta.ai/blog/muse-ember-1-1
 - Meta — página do modelo Muse Ember: https://dev.meta.ai/models/muse-ember
+- Meta — post para desenvolvedores (promoção de lançamento, 8 a 14/12): https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1
+- OpenRouter — variante gratuita e condições próprias: https://openrouter.ai/meta/muse-ember-1.1:free
 - Meta — preços e limites da Model API: https://dev.meta.ai/docs/pricing-rate-limits
 - Artificial Analysis — Intelligence Index e custo por tarefa, reproduzidos pela Meta no lançamento
 - Resumo verificado em 10/12 contra as páginas da Meta e do Artificial Analysis via synexa.ai, dev.to e aitopic.com — o post original da Meta não pôde ser aberto diretamente nesta checagem, então os números de benchmark são citados como publicados pela Meta, não como medição própria.
