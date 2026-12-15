@@ -1,7 +1,7 @@
 ---
-title: "O agente que derrubou o Azure: 11 horas de outage de storage — e de tudo que depende dele"
-description: "Um agente de host com corrupção de memória derrubou parte do Azure Storage em várias regiões por cerca de 11 horas — e VMs, Azure SQL e Key Vault caíram junto. O que isso ensina sobre blast radius."
-date: "2026-12-14"
+title: "Azure Storage: 11 horas de incidente e o desafio de recuperar em escala"
+description: "Um agente de gerenciamento de servidores com indícios de corrupção de memória afetou parte do Azure Storage em várias regiões por cerca de 11 horas — e serviços dependentes, como VMs e bancos, sofreram junto."
+date: "2026-12-15"
 category: "Azure"
 tags:
   - Azure
@@ -13,9 +13,9 @@ featured: false
 readingTime: "5 min"
 ---
 
-Na tarde de domingo, 13/12, por volta das 14h20 no horário de Brasília (17h20 UTC), parte da infraestrutura do Azure Storage começou a falhar em várias regiões ao mesmo tempo. A mitigação ampla só veio às 01h30 de segunda, 14/12 (04h30 UTC) — cerca de 11 horas depois, segundo o histórico oficial de incidentes da Microsoft. Não foi "o Azure inteiro": foi um subconjunto dos clusters de storage dentro das regiões impactadas. Mas esse subconjunto sustentava coisa suficiente para o estrago aparecer em VM, banco de dados e cofre de segredo ao mesmo tempo.
+Na tarde de domingo, 13/12, por volta das 14h20 no horário de Brasília (17h20 UTC), parte da infraestrutura do Azure Storage começou a falhar em várias regiões ao mesmo tempo. A mitigação ampla só veio às 01h30 de segunda, 14/12 (04h30 UTC) — cerca de 11 horas depois — janela geral do incidente, não a de cada serviço — segundo o histórico oficial de incidentes da Microsoft. Não foi "o Azure inteiro": foi um subconjunto dos clusters de storage dentro das regiões impactadas. Mas esse subconjunto sustentava coisa suficiente para o estrago aparecer em VM, banco de dados e cofre de segredo ao mesmo tempo.
 
-O culpado não foi um disco, nem a rede. Foi um agente.
+O culpado não foi um disco, nem a rede. Foi um agente — software de gerenciamento de servidores, não IA.
 
 ## O que quebrou: o RDAgent
 
@@ -25,11 +25,11 @@ Repare no vocabulário, porque ele importa: "indicações", "contribuíram". A M
 
 ## Por que VM, SQL e Key Vault caíram junto
 
-Aqui está a lição que interessa para quem opera: **storage é dependência escondida de quase tudo**. A página oficial resume como "outros serviços que dependem da infraestrutura de storage impactada, incluindo máquinas virtuais e serviços de banco de dados, também sofreram disrupção". O retrato mais detalhado veio durante o incidente: às 19h UTC de 13/12, a página de status listava pelo menos uma dúzia de serviços inacessíveis — Azure Backup, Container Registry, Cosmos DB, Data Explorer, Azure SQL Database, Event Hubs, Key Vault, Logic Apps, Service Bus, Virtual Machines, Virtual Machine Scale Sets e Web Apps, segundo o The Register acompanhando a página naquele horário.
+Aqui está a lição que interessa para quem opera: **storage é dependência escondida de muita coisa**. A página oficial resume como "outros serviços que dependem da infraestrutura de storage impactada, incluindo máquinas virtuais e serviços de banco de dados, também sofreram disrupção". O retrato mais detalhado veio durante o incidente: às 22h UTC de 13/12 (19h de Brasília), a página de status listava pelo menos uma dúzia de serviços inacessíveis — Azure Backup, Container Registry, Cosmos DB, Data Explorer, Azure SQL Database, Event Hubs, Key Vault, Logic Apps, Service Bus, Virtual Machines, Virtual Machine Scale Sets e Web Apps, segundo o The Register acompanhando a página naquele horário — retrato daquele momento, não prova de que cada instância desses serviços caiu.
 
 Para o DBA, o ponto é desconfortável e conhecido: você pode ter o Azure SQL Database com redundância, backup e SLA em dia — e mesmo assim ficar refém de uma camada que não aparece em nenhum diagrama da sua arquitetura. O banco não caiu porque o banco quebrou. Caiu porque o chão embaixo dele, o storage, parou de responder. Quem já viu um SQL Server on-premises travar porque o storage da SAN entrou em manutenção reconhece o padrão: a dependência mais perigosa é a que você não desenhou.
 
-E o failover? Durante o incidente, a orientação que circulou foi de cautela: regiões pareadas também estavam entre as afetadas, então mover a carga podia não restaurar o acesso — e, com replicação assíncrona, failover forçado carrega risco de perda de dados. Redundância geográfica protege contra a região que cai sozinha. Contra um componente de plano de controle que falha em várias regiões ao mesmo tempo, ela protege bem menos.
+E o failover? Algumas regiões secundárias também foram afetadas, então a recomendação é verificar o destino e o último ponto replicado antes de decidir: um failover não planejado pode perder gravações ainda não replicadas. Redundância geográfica protege contra a região que cai sozinha; contra um componente que falha em várias regiões ao mesmo tempo, ela protege bem menos.
 
 ## A recuperação: procedimento pronto às 17h11, automação às 20h46
 
@@ -38,21 +38,21 @@ A linha do tempo oficial mostra onde as 11 horas foram gastas — e não foi no 
 - **14h20 de 13/12 (17h20 UTC)** — impacto começa: falhas de nós de storage e indisponibilidade de dados num subconjunto da infraestrutura, em várias regiões.
 - **16h15 (19h15 UTC)** — mecanismo suspeito identificado no Host Agent; cinco minutos depois, deployments pausados e novas falhas estabilizadas.
 - **17h11 (20h11 UTC)** — procedimento de recuperação validado em vários servidores: limpar o estado interno do agente, reiniciar o agente e resetar a saúde do servidor, **sem reboot completo**. Os servidores recuperados permaneceram saudáveis.
-- **20h46 (23h46 UTC)** — só aqui o procedimento validado foi expandido em automação paralela pela infraestrutura impactada. Entre a validação e a automação foram três horas e meia de recuperação manual: a Microsoft registra desafios iniciais com a ferramenta de recuperação e com permissões, e nesse período mitigou 7% das scale units de storage impactadas.
-- **21h28 (00h28 UTC de 14/12)** — aproximadamente 97,8% dos nós de storage afetados restaurados pela recuperação automatizada.
+- **20h46 (23h46 UTC)** — só aqui o procedimento validado foi expandido em automação paralela pela infraestrutura impactada. Entre validar o procedimento e ampliar a automação em paralelo foram 3h35: a Microsoft registra desafios com a ferramenta de recuperação e com permissões nesse período — não ausência total de automação antes disso — e mitigou 7% das unidades de escala impactadas.
+- **21h28 (00h28 UTC de 14/12)** — aproximadamente 97,8% dos nós afetados restaurados (denominador diferente dos 7% de unidades de escala) pela recuperação automatizada.
 - **01h30 de 14/12 (04h30 UTC)** — procedimento aplicado na infraestrutura restante; disponibilidade do storage de volta, seguida pela recuperação dos serviços dependentes.
 
-Dois detalhes merecem atenção de quem escreve runbook. Primeiro: a estimativa que circulou durante o incidente era de "pelo menos três horas" para a recuperação completa, com o aviso explícito de que era preliminar — e a mitigação ampla levou bem mais que isso a partir daquele ponto. Estimativa de incidente é chute com crachá; trate como tal no seu plano de comunicação. Segundo: o gargalo não foi saber o que fazer, foi **executar em escala** — ferramenta e permissão. Procedimento validado sem automação pronta é meio procedimento.
+Dois detalhes merecem atenção de quem escreve runbook. Primeiro: "pelo menos três horas" era um mínimo estimado para a recuperação completa, não um prazo prometido — e a mitigação ampla levou bem mais que isso. Estimativa de incidente é chute com crachá; trate como tal no seu plano de comunicação. Segundo: o gargalo não foi saber o que fazer, foi **executar em escala** — ferramenta e permissão. Procedimento validado sem automação pronta é meio procedimento.
 
 ## O que fica para quem opera
 
 Três coisas práticas, sem romantizar:
 
 1. **Desenhe a dependência de storage no seu mapa de risco.** Se o seu Azure SQL, sua VM ou seu Key Vault dependem da mesma camada, o blast radius de um agente de host é o seu blast radius. A pergunta não é "meu serviço tem SLA?", é "o que precisa estar de pé para o meu serviço responder?".
-2. **Failover não é plano para falha correlacionada.** Região pareada ajuda quando a falha é local. Quando o componente que quebra é global — agente, deployment, plano de controle —, o plano B precisa ser outro: degradar com elegância, fila, cache, modo somente leitura, o que o seu sistema aguentar.
+2. **Failover não é plano para falha correlacionada.** Região pareada ajuda quando a falha é local. Quando o componente que quebra afeta várias regiões ao mesmo tempo, o plano B precisa ser outro: degradar com elegância, fila, cache, modo somente leitura, o que o seu sistema aguentar.
 3. **Alerta de Service Health não é opcional.** A própria Microsoft fecha o registro recomendando configurar alertas do Azure Service Health. Quem dependia de descobrir pelo Twitter descobriu tarde.
 
-O PIR preliminar sai em até 72 horas da mitigação completa, e o final deve trazer a causa raiz e as ações preventivas. Quando sair, vale reler este artigo contra ele: se a hipótese da mudança recente se confirmar ou cair, atualizo aqui. Por enquanto, o fato duro é simples e desconfortável — um agente de gerenciamento com a memória corrompida derrubou, por cerca de 11 horas, a camada que sustenta metade do Azure. E metade do Azure descobriu que dependia dela.
+O PIR preliminar sai em até 72 horas da mitigação completa, e o final deve trazer a causa raiz e as ações preventivas. Quando sair, vale reler este artigo contra ele: se a hipótese da mudança recente se confirmar ou cair, atualizo aqui. Por enquanto, o fato duro é simples e desconfortável — um agente de gerenciamento com indícios de corrupção de memória afetou, por cerca de 11 horas, parte da camada de storage da qual muitos serviços dependem. E muita gente descobriu que dependia dela.
 
 ## Fontes
 
