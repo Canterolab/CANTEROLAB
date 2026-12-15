@@ -9,6 +9,7 @@ tags:
   - Qwen4
   - LLM local
 published: true
+updated: "2026-12-15"
 featured: false
 readingTime: "6 min"
 ---
@@ -19,7 +20,7 @@ Parece o modelo local perfeito. Só que tem um detalhe que o número "3B ativos"
 
 ## Ativos definem o custo por token. O total decide se carrega
 
-O Qwen4-35B-A3B é um Mixture-of-Experts (MoE): a cada token, só alguns especialistas são acionados, então o custo de computação por token é próximo ao de um modelo de 3B. Mas quais especialistas o próximo token vai precisar não se sabe antes — então **todos eles precisam estar carregados na memória**.
+O Qwen4-35B-A3B é um Mixture-of-Experts (MoE): a cada token, só alguns especialistas são acionados, então o custo de computação por token é próximo ao de um modelo de 3B. Mas quais especialistas o próximo token vai precisar não se sabe antes — então o conjunto de especialistas precisa estar acessível na memória para o modelo carregar.
 
 A conta completa, segundo o model card no Hugging Face, é: 35B de parâmetros principais, mais uma tabela de embeddings n-gram de ~20B e um módulo de multi-token prediction de ~2B. Nem tudo isso precisa estar residente: nos builds llama.cpp, a tabela n-gram pode ficar no SSD, carregada sob demanda — quem precisa estar carregado são os especialistas MoE. O Ollama estimou 33,4 GiB só para carregar o modelo — cerca de 36 GB — num laptop em que a GPU tinha 17,3 GiB disponíveis. Resultado: erro, sem carregar.
 
@@ -47,7 +48,7 @@ Os números variam por build, mas convergem no mesmo patamar:
 - **FP8: ~60 GB de arquivo**, ~67 GB de memória — GPU de 80 GB, tipo H100.
 - **BF16: 114 GB** — servidor, não laptop.
 
-Na prática, a leitura dos testes é: máquina com 32 GB de memória pode considerar o modelo; com 24 GB, o download padrão do Ollama não cabe. Fora do Ollama, o quadro muda: builds llama.cpp com a tabela n-gram no SSD e quantização UD-IQ4_XS (~20,5 GB em memória, segundo a Unsloth) têm 24 GB como ponto de partida recomendado, com contexto moderado — números do publicador da quantização, não medição nossa, e contexto longo consome a folga.
+Na prática, a leitura dos testes é: máquina com 32 GB de memória pode considerar o modelo; com 24 GB unificados, o modelo não carregou naquele teste com o download padrão do Ollama. Fora do Ollama, o quadro muda: builds llama.cpp com a tabela n-gram no SSD e quantização UD-IQ4_XS (32 GB de download, ~20,5 GB em memória, segundo a Unsloth) têm GPU de 24 GB de VRAM como ponto de partida recomendado, com contexto moderado; Mac com 24 GB unificados usa outra quantização — números do publicador da quantização, não medição nossa, e contexto longo consome a folga.
 
 Antes de baixar, confira duas coisas: espaço em disco para 37 GB e a versão do Ollama (`ollama --version` — precisa ser 0.40.21 ou mais recente, porque o Qwen 4 é uma arquitetura nova).
 
@@ -69,7 +70,7 @@ O Qwen4 seria um candidato natural para essa medição local, **se** a máquina 
 
 O Qwen4 é um avanço real em modelo aberto — 1M de contexto, Apache 2.0, 3B ativos por token. Só não é um modelo de laptop por causa disso. Antes de prometer "roda local", olhe o tamanho do arquivo, não o número de parâmetros ativos.
 
-> **Atualização 14/12/2026:** a verificação dos builds llama.cpp (ggml-org e Unsloth) mostrou que a tabela n-gram pode ficar no SSD e que 24 GB é o tier recomendado para UD-IQ4_XS fora do Ollama padrão. O texto abaixo foi ajustado para escopar os números ao build padrão do Ollama; a tese — tamanho total decide, não os 3B ativos — não muda.
+> **Atualização 14/12/2026:** a verificação dos builds llama.cpp (ggml-org e Unsloth) mostrou que a tabela n-gram pode ficar no SSD e que GPU de 24 GB de VRAM é o tier recomendado para UD-IQ4_XS fora do Ollama padrão (Mac 24 GB unificado usa outra quantização). O texto acima foi ajustado para escopar os números ao build padrão do Ollama; a tese — tamanho total decide, não os 3B ativos — não muda.
 
 ## Fontes
 
