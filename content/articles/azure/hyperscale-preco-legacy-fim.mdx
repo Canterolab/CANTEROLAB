@@ -1,6 +1,6 @@
 ---
 title: "Hyperscale: o preço legacy acabou em 14/12 — e quem usa Hybrid Benefit só sente a alta do storage"
-description: "Bancos Hyperscale provisionados criados antes de 15/12/2023 saíram do preço legacy depois de 14/12/2026: compute sem taxa de licença, storage de US$ 0,10 para US$ 0,25/GB. A conta depende de quantos GB há por vCore."
+description: "Bancos Hyperscale provisionados criados antes de 15/12/2023 saíram do preço legacy depois de 14/12/2026: compute sem taxa de licença, storage de US$ 0,10 para US$ 0,25/GB nos exemplos da Microsoft. A conta depende de quantos GB há por vCore."
 date: "2026-12-15"
 category: "Azure"
 tags:
@@ -55,7 +55,7 @@ WHERE slo.edition = 'Hyperscale'
   AND d.create_date < '2023-12-15';
 ```
 
-É triagem, não prova — a query não confirma o preço; confira os itens de compute e storage no Cost Management. cópias, restores e geo-replicas criados depois de 15/12/2023 já nasceram no preço novo, e um banco antigo migrado para Hyperscale depois dessa data também já está no preço novo, mesmo com `create_date` velho. Serverless aparece com service objective no formato `HS_S_...` e também já está fora do legacy. Para o valor exato por região, a calculadora de preços do Azure continua sendo a fonte — os números acima são os do anúncio, e preço de compute tem exceções por hardware e região.
+É triagem, não prova — a query não confirma o preço; confira no Cost Management a tarifa efetiva e a quantidade por recurso antes e depois — não o mês misto contra a projeção de 730h; os dados podem levar até 72h para aparecer em contas pay-as-you-go. cópias, restores e geo-replicas criados depois de 15/12/2023 já nasceram no preço novo, e um banco antigo migrado para Hyperscale depois dessa data também já está no preço novo, mesmo com `create_date` velho. Serverless aparece com service objective no formato `HS_S_...` e também já está fora do legacy. Para o valor exato por região, a calculadora de preços do Azure continua sendo a fonte — os números acima são os do anúncio, e preço de compute tem exceções por hardware e região.
 
 O ponto prático: não há o que aprovar nem migrar. Há o que **prever** — se o seu Hyperscale antigo é storage-heavy ou usa Hybrid Benefit, a próxima fatura cheia vem maior sem ninguém ter mudado nada, e é melhor saber disso antes do fechamento do que explicar depois.
 
@@ -64,3 +64,4 @@ O ponto prático: não há o que aprovar nem migrar. Há o que **prever** — se
 - Microsoft, Azure SQL Blog, "Azure SQL Database Hyperscale – lower, simplified pricing!" (15/11/2023, atualizado em 27/03/2025) — redução de US$ 0,10/vCore/hora, exemplos de custo, bancos provisionados criados antes de 15/12/2023 no preço antigo até 14/12/2026, AHB válido só até essa data e ressalva para dev/test: https://aka.ms/hsprice2023
 - Microsoft Learn, "Azure SQL Database Hyperscale FAQ" — preço simplificado desde 15/12/2023 para bancos novos, serverless e elastic pools; AHB só para bancos single provisionados criados antes dessa data, até dezembro de 2026: https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale-frequently-asked-questions-faq
 - Microsoft Learn, "sys.database_service_objectives" — no `master` do servidor lógico, a view retorna edition e service objective de todos os bancos: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-database-service-objectives-azure-sql-database?view=fabric-sqldb
+- Microsoft Learn — Cost Management, atualização e retenção dos dados de custo (até 72h em pay-as-you-go): https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/understand-cost-mgt-data#cost-and-usage-data-updates-and-retention
