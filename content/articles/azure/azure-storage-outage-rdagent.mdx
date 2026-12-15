@@ -29,7 +29,7 @@ Aqui está a lição que interessa para quem opera: **storage é dependência es
 
 Para o DBA, o ponto é desconfortável e conhecido: você pode ter o Azure SQL Database com redundância, backup e SLA em dia — e mesmo assim ficar refém de uma camada que não aparece em nenhum diagrama da sua arquitetura. O banco não caiu porque o banco quebrou. Caiu porque o chão embaixo dele, o storage, parou de responder. Quem já viu um SQL Server on-premises travar porque o storage da SAN entrou em manutenção reconhece o padrão: a dependência mais perigosa é a que você não desenhou.
 
-E o failover? Algumas regiões secundárias também foram afetadas, então a recomendação é verificar o destino e o último ponto replicado antes de decidir: um failover não planejado pode perder gravações ainda não replicadas. Redundância geográfica protege contra a região que cai sozinha; contra um componente que falha em várias regiões ao mesmo tempo, ela protege bem menos.
+E o failover? Antes de decidir, confirme que o destino está saudável e qual foi o último ponto replicado: um failover não planejado pode perder gravações ainda não replicadas. Redundância geográfica protege contra a região que cai sozinha; contra um componente que falha em várias regiões ao mesmo tempo, ela protege bem menos.
 
 ## A recuperação: procedimento pronto às 17h11, automação às 20h46
 
