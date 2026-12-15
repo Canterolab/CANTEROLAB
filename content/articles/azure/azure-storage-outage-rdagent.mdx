@@ -15,7 +15,7 @@ readingTime: "5 min"
 
 Na tarde de domingo, 13/12, por volta das 14h20 no horário de Brasília (17h20 UTC), parte da infraestrutura do Azure Storage começou a falhar em várias regiões ao mesmo tempo. A mitigação ampla só veio às 01h30 de segunda, 14/12 (04h30 UTC) — cerca de 11 horas depois — janela geral do incidente, não a de cada serviço — segundo o histórico oficial de incidentes da Microsoft. Não foi "o Azure inteiro": foi um subconjunto dos clusters de storage dentro das regiões impactadas. Mas esse subconjunto sustentava coisa suficiente para o estrago aparecer em VM, banco de dados e cofre de segredo ao mesmo tempo.
 
-O culpado não foi um disco, nem a rede. Foi um agente — software de gerenciamento de servidores, não IA.
+A Microsoft identificou falhas no RDAgent, software de gerenciamento dos servidores. A causa raiz segue em investigação.
 
 ## O que quebrou: o RDAgent
 
@@ -49,13 +49,13 @@ Dois detalhes merecem atenção de quem escreve runbook. Primeiro: "pelo menos t
 Três coisas práticas, sem romantizar:
 
 1. **Desenhe a dependência de storage no seu mapa de risco.** Se o seu Azure SQL, sua VM ou seu Key Vault dependem da mesma camada, o blast radius de um agente de host é o seu blast radius. A pergunta não é "meu serviço tem SLA?", é "o que precisa estar de pé para o meu serviço responder?".
-2. **Failover não é plano para falha correlacionada.** Região pareada ajuda quando a falha é local. Quando o componente que quebra afeta várias regiões ao mesmo tempo, o plano B precisa ser outro: degradar com elegância, fila, cache, modo somente leitura, o que o seu sistema aguentar.
+2. **Não conte só com failover em falha correlacionada.** Região pareada ajuda quando a falha é local. Quando o componente que quebra afeta várias regiões ao mesmo tempo, o plano B precisa ser outro: degradar com elegância, fila, cache, modo somente leitura, o que o seu sistema aguentar.
 3. **Alerta de Service Health não é opcional.** A própria Microsoft fecha o registro recomendando configurar alertas do Azure Service Health. Quem dependia de descobrir pelo Twitter descobriu tarde.
 
 O PIR preliminar sai em até 72 horas da mitigação completa, e o final deve trazer a causa raiz e as ações preventivas. Quando sair, vale reler este artigo contra ele: se a hipótese da mudança recente se confirmar ou cair, atualizo aqui. Por enquanto, o fato duro é simples e desconfortável — um agente de gerenciamento com indícios de corrupção de memória afetou, por cerca de 11 horas, parte da camada de storage da qual muitos serviços dependem. E muita gente descobriu que dependia dela.
 
 ## Fontes
 
-- Microsoft Azure — histórico oficial de status, incidente de 13/12/2026 (janela 17h20 UTC de 13/12 a 04h30 UTC de 14/12, RDAgent, corrupção de memória, linha do tempo de recuperação, PIR em 72h): https://azure.status.microsoft/hu-hu/status/history/
+- Microsoft Azure — histórico oficial de status, incidente YG6T-SK8 de 13/12/2026 (janela 17h20 UTC de 13/12 a 04h30 UTC de 14/12, RDAgent, corrupção de memória, linha do tempo de recuperação, PIR em 72h): https://azure.status.microsoft/en-us/status/history/
 - The Register — cobertura durante o incidente, com a lista de serviços inacessíveis às 22h UTC de 13/12 e a estimativa preliminar de recuperação: https://www.theregister.com/off-prem/2026/12/13/microsoft-has-broken-its-own-cloud-again-this-time-azure-storage-and-a-dozen-downstream-services/5316267
 - Neowin — linha do tempo do incidente conforme os updates da Microsoft: https://www.neowin.net/news/major-microsoft-azure-outage-takes-down-services-worldwide/
