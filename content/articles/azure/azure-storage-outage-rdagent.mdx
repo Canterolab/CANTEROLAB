@@ -1,6 +1,6 @@
 ---
 title: "Azure Storage: 11 horas para recuperar quase todo o acesso, 18h35 até o fim do impacto"
-description: "PIR preliminar da Microsoft: varredura interna autorizada expôs defeito latente no Host Agent; 99,9% do acesso restaurado em 11h10, fim do impacto em 18h35."
+description: "PIR preliminar: varredura interna expôs defeito latente no Host Agent. Mais de 99,9% dos dados afetados acessíveis em 11h10; impacto total: 18h35."
 date: "2026-12-15"
 category: "Azure"
 tags:
@@ -22,7 +22,7 @@ A Microsoft identificou o gatilho: uma varredura interna autorizada expôs um de
 
 A Microsoft identificou falhas no **Host Agent (RDAgent)**, o componente de software que gerencia os servidores por trás do Azure Storage. O agente estava terminando inesperadamente ou falhando ao iniciar, e o servidor afetado entrava em estado não saudável, incapaz de atender requisições de storage. O PIR preliminar identificou um **defeito latente de software** no agente, disparado por uma varredura de segurança interna autorizada (encerrada por volta das 18h25 UTC de 13/12). Por segurança, a plataforma tira o servidor de operação quando esse serviço para inesperadamente, até verificar a saúde dele.
 
-Repare no vocabulário, porque ele importa: "indicações", "contribuíram". A Microsoft parou a atividade associada ao disparo das falhas e pausou os deployments nos sistemas padrão às 16h20 de Brasília (19h20 UTC) — depois disso, a taxa de novas falhas estabilizou. A Microsoft diz não ter encontrado evidência de atividade maliciosa ou acesso não autorizado, e que a durabilidade dos dados não esteve em risco. A correção permanente do serviço de gerenciamento está em implantação com práticas seguras de deployment (conclusão estimada: abril de 2027), e o PIR final sai após a retrospectiva interna, geralmente em até 14 dias.
+A varredura que disparou o defeito terminou por volta das 15h25 de Brasília (18h25 UTC). Às 16h20 (19h20 UTC), a pausa de deployments já abrangia os sistemas padrão; novas falhas só voltaram ao nível normal por volta das 02h47 de 14/12 (05h47 UTC), após mitigação adicional, segundo o PIR. A Microsoft diz não ter encontrado evidência de atividade maliciosa ou acesso não autorizado, e que a durabilidade dos dados não esteve em risco. A correção permanente do serviço de gerenciamento está em implantação com práticas seguras de deployment (conclusão estimada: abril de 2027), e o PIR final sai após a retrospectiva interna, geralmente em até 14 dias.
 
 ## Por que VM, SQL e Key Vault caíram junto
 
@@ -37,11 +37,11 @@ E o failover? Antes de decidir, confirme que o destino está saudável e qual fo
 A linha do tempo oficial mostra onde as 11 horas foram gastas — e não foi no diagnóstico:
 
 - **14h20 de 13/12 (17h20 UTC)** — impacto começa: falhas de nós de storage e indisponibilidade de dados num subconjunto da infraestrutura, em várias regiões.
-- **16h15 (19h15 UTC)** — mecanismo suspeito identificado no Host Agent; cinco minutos depois, deployments pausados e novas falhas estabilizadas.
+- **16h15 (19h15 UTC)** — mecanismo suspeito identificado no Host Agent; às 16h20 (19h20 UTC), a pausa de deployments já abrangia os sistemas padrão.
 - **17h11 (20h11 UTC)** — procedimento de recuperação validado em vários servidores: limpar o estado interno do agente, reiniciar o agente e resetar a saúde do servidor, **sem reboot completo**. Os servidores recuperados permaneceram saudáveis.
 - **19h13 (22h13 UTC)** — início da aplicação manual do procedimento.
-- **20h46 (23h46 UTC)** — só aqui o procedimento validado foi expandido em automação paralela pela infraestrutura impactada. Entre validar o procedimento e ampliar a automação em paralelo foram 3h35: a Microsoft registra desafios com a ferramenta de recuperação e com permissões nesse período — não ausência total de automação antes disso — e mitigou 7% das unidades de escala impactadas.
-- **23h28 de 13/12 (02h28 UTC de 14/12)** — aproximadamente 97,8% dos nós afetados restaurados (denominador diferente dos 7% de unidades de escala) pela recuperação automatizada.
+- **20h46 (23h46 UTC)** — só aqui o procedimento validado foi expandido em automação paralela pela infraestrutura impactada. Entre validar o procedimento e ampliar a automação em paralelo foram 3h35: a Microsoft registra desafios com a ferramenta de recuperação e com permissões nesse período — não ausência total de automação antes disso — Nesse ponto, cerca de um terço dos nós afetados já tinha se recuperado, a maioria por reparos automáticos.
+- **23h28 de 13/12 (02h28 UTC de 14/12)** — aproximadamente 97,8% dos nós afetados restaurados  pela recuperação automatizada.
 - **01h30 de 14/12 (04h30 UTC)** — mais de 99,9% do acesso aos dados afetados restaurado; ~99% dos nós recuperados e VMs perto do normal.
 - **08h55 de 14/12 (11h55 UTC)** — 100% do storage impactado disponível; fim do impacto, 18h35 após o início.
 
