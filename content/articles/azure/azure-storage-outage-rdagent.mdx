@@ -1,6 +1,6 @@
 ---
-title: "Azure Storage: 11 horas de incidente e o desafio de recuperar em escala"
-description: "Um agente de gerenciamento de servidores com indícios de corrupção de memória afetou parte do Azure Storage em várias regiões por cerca de 11 horas — e serviços dependentes, como VMs e bancos, sofreram junto."
+title: "Azure Storage: 11 horas para recuperar quase todo o acesso, 18h35 até o fim do impacto"
+description: "PIR preliminar: varredura interna expôs defeito latente no Host Agent. Mais de 99,9% dos dados afetados acessíveis em 11h10; impacto total: 18h35."
 date: "2026-12-15"
 category: "Azure"
 tags:
@@ -9,19 +9,20 @@ tags:
   - Incidentes
   - Confiabilidade
 published: true
+updated: "2026-12-16"
 featured: false
 readingTime: "5 min"
 ---
 
-Na tarde de domingo, 13/12, por volta das 14h20 no horário de Brasília (17h20 UTC), parte da infraestrutura do Azure Storage começou a falhar em várias regiões ao mesmo tempo. A mitigação ampla só veio às 01h30 de segunda, 14/12 (04h30 UTC) — cerca de 11 horas depois — janela geral do incidente, não a de cada serviço — segundo o histórico oficial de incidentes da Microsoft. Não foi "o Azure inteiro": foi um subconjunto dos clusters de storage dentro das regiões impactadas. Mas esse subconjunto sustentava coisa suficiente para o estrago aparecer em VM, banco de dados e cofre de segredo ao mesmo tempo.
+Na tarde de domingo, 13/12, por volta das 14h20 no horário de Brasília (17h20 UTC), parte da infraestrutura do Azure Storage começou a falhar em várias regiões ao mesmo tempo. Às 01h30 de segunda, 14/12 (04h30 UTC), mais de 99,9% do acesso aos dados afetados estava restaurado — 11h10 depois do início. O impacto só terminou às 08h55 de Brasília (11h55 UTC), 18h35 após o início, segundo o PIR preliminar da Microsoft. Não foi "o Azure inteiro": foi um subconjunto dos clusters de storage dentro das regiões impactadas. Mas esse subconjunto sustentava coisa suficiente para o estrago aparecer em VM, banco de dados e cofre de segredo ao mesmo tempo.
 
-A Microsoft identificou falhas no RDAgent, software de gerenciamento dos servidores. A causa raiz segue em investigação.
+A Microsoft identificou o gatilho: uma varredura interna autorizada expôs um defeito latente no Host Agent (RDAgent), software de gerenciamento dos servidores.
 
 ## O que quebrou: o RDAgent
 
-A Microsoft identificou falhas no **Host Agent (RDAgent)**, o componente de software que gerencia os servidores por trás do Azure Storage. O agente estava terminando inesperadamente ou falhando ao iniciar, e o servidor afetado entrava em estado não saudável, incapaz de atender requisições de storage. A investigação encontrou depois **indicações de corrupção de memória dentro do agente**, que contribuíram para as falhas.
+A Microsoft identificou falhas no **Host Agent (RDAgent)**, o componente de software que gerencia os servidores por trás do Azure Storage. O agente estava terminando inesperadamente ou falhando ao iniciar, e o servidor afetado entrava em estado não saudável, incapaz de atender requisições de storage. O PIR preliminar identificou um **defeito latente de software** no agente, disparado por uma varredura de segurança interna autorizada (encerrada por volta das 18h25 UTC de 13/12). Por segurança, a plataforma tira o servidor de operação quando esse serviço para inesperadamente, até verificar a saúde dele.
 
-Repare no vocabulário, porque ele importa: "indicações", "contribuíram". A Microsoft parou a atividade associada ao disparo das falhas e pausou os deployments nos sistemas padrão às 16h20 de Brasília (19h20 UTC) — depois disso, a taxa de novas falhas estabilizou. Mas a mudança exata e o mecanismo por trás da corrupção de memória **continuam sob investigação**. A hipótese de uma mudança recente de software ou configuração circulou nos updates durante o incidente; hipótese é o que ela continua sendo até o PIR (Post-Incident Review) preliminar, prometido para até 72 horas após a mitigação completa. E um alívio registrado logo no começo: nenhuma evidência de evento de segurança.
+A varredura que disparou o defeito terminou por volta das 15h25 de Brasília (18h25 UTC). Às 16h20 (19h20 UTC), a pausa de deployments já abrangia os sistemas padrão; novas falhas só voltaram ao nível normal por volta das 02h47 de 14/12 (05h47 UTC), após mitigação adicional, segundo o PIR. A Microsoft diz não ter encontrado evidência de atividade maliciosa ou acesso não autorizado, e que a durabilidade dos dados não esteve em risco. A correção permanente do serviço de gerenciamento está em implantação com práticas seguras de deployment (conclusão estimada: abril de 2027), e o PIR final sai após a retrospectiva interna, geralmente em até 14 dias.
 
 ## Por que VM, SQL e Key Vault caíram junto
 
@@ -36,11 +37,13 @@ E o failover? Antes de decidir, confirme que o destino está saudável e qual fo
 A linha do tempo oficial mostra onde as 11 horas foram gastas — e não foi no diagnóstico:
 
 - **14h20 de 13/12 (17h20 UTC)** — impacto começa: falhas de nós de storage e indisponibilidade de dados num subconjunto da infraestrutura, em várias regiões.
-- **16h15 (19h15 UTC)** — mecanismo suspeito identificado no Host Agent; cinco minutos depois, deployments pausados e novas falhas estabilizadas.
+- **16h15 (19h15 UTC)** — mecanismo suspeito identificado no Host Agent; às 16h20 (19h20 UTC), a pausa de deployments já abrangia os sistemas padrão.
 - **17h11 (20h11 UTC)** — procedimento de recuperação validado em vários servidores: limpar o estado interno do agente, reiniciar o agente e resetar a saúde do servidor, **sem reboot completo**. Os servidores recuperados permaneceram saudáveis.
-- **20h46 (23h46 UTC)** — só aqui o procedimento validado foi expandido em automação paralela pela infraestrutura impactada. Entre validar o procedimento e ampliar a automação em paralelo foram 3h35: a Microsoft registra desafios com a ferramenta de recuperação e com permissões nesse período — não ausência total de automação antes disso — e mitigou 7% das unidades de escala impactadas.
-- **21h28 (00h28 UTC de 14/12)** — aproximadamente 97,8% dos nós afetados restaurados (denominador diferente dos 7% de unidades de escala) pela recuperação automatizada.
-- **01h30 de 14/12 (04h30 UTC)** — procedimento aplicado na infraestrutura restante; disponibilidade do storage de volta, seguida pela recuperação dos serviços dependentes.
+- **19h13 (22h13 UTC)** — início da aplicação manual do procedimento.
+- **20h46 (23h46 UTC)** — só aqui o procedimento validado foi expandido em automação paralela pela infraestrutura impactada. Entre validar o procedimento e ampliar a automação em paralelo foram 3h35: a Microsoft registra desafios com a ferramenta de recuperação e com permissões nesse período — não ausência total de automação antes disso — Nesse ponto, cerca de um terço dos nós afetados já tinha se recuperado, a maioria por reparos automáticos.
+- **23h28 de 13/12 (02h28 UTC de 14/12)** — aproximadamente 97,8% dos nós afetados restaurados  pela recuperação automatizada.
+- **01h30 de 14/12 (04h30 UTC)** — mais de 99,9% do acesso aos dados afetados restaurado; ~99% dos nós recuperados e VMs perto do normal.
+- **08h55 de 14/12 (11h55 UTC)** — 100% do storage impactado disponível; fim do impacto, 18h35 após o início.
 
 Dois detalhes merecem atenção de quem escreve runbook. Primeiro: "pelo menos três horas" era um mínimo estimado para a recuperação completa, não um prazo prometido — e a mitigação ampla levou bem mais que isso. Estimativa de incidente é chute com crachá; trate como tal no seu plano de comunicação. Segundo: o gargalo não foi saber o que fazer, foi **executar em escala** — ferramenta e permissão. Procedimento validado sem automação pronta é meio procedimento.
 
@@ -52,10 +55,12 @@ Três coisas práticas, sem romantizar:
 2. **Não conte só com failover em falha correlacionada.** Região pareada ajuda quando a falha é local. Quando o componente que quebra afeta várias regiões ao mesmo tempo, o plano B precisa ser outro: degradar com elegância, fila, cache, modo somente leitura, o que o seu sistema aguentar.
 3. **Alerta de Service Health não é opcional.** A própria Microsoft fecha o registro recomendando configurar alertas do Azure Service Health. Quem dependia de descobrir pelo Twitter descobriu tarde.
 
-O PIR preliminar sai em até 72 horas da mitigação completa, e o final deve trazer a causa raiz e as ações preventivas. Quando sair, vale reler este artigo contra ele: se a hipótese da mudança recente se confirmar ou cair, atualizo aqui. Por enquanto, o fato duro é simples e desconfortável — um agente de gerenciamento com indícios de corrupção de memória afetou, por cerca de 11 horas, parte da camada de storage da qual muitos serviços dependem. E muita gente descobriu que dependia dela.
+As medidas novas são varreduras com implantação gradual e automação de recuperação reforçada; a correção permanente ainda está em implantação. O fato duro é simples e desconfortável — uma varredura interna expôs um defeito latente num agente de gerenciamento e afetou parte da camada de storage da qual muitos serviços dependem. E muita gente descobriu que dependia dela.
+
+> **Atualização 16/12/2026:** artigo atualizado com o PIR preliminar da Microsoft (gatilho, marcos de 99,9% em 11h10 e fim do impacto em 18h35, cronologia corrigida). Título, resumo e capa alinhados.
 
 ## Fontes
 
-- Microsoft Azure — histórico oficial de status, incidente YG6T-SK8 de 13/12/2026 (janela 17h20 UTC de 13/12 a 04h30 UTC de 14/12, RDAgent, corrupção de memória, linha do tempo de recuperação, PIR em 72h): https://azure.status.microsoft/en-us/status/history/
+- Microsoft Azure — histórico oficial de status, incidente YG6T-SK8 de 13/12/2026 (PIR preliminar: varredura interna expôs defeito latente no Host Agent, 99,9% em 11h10, fim do impacto 11h55 UTC de 14/12): https://azure.status.microsoft/en-us/status/history/
 - The Register — cobertura durante o incidente, com a lista de serviços inacessíveis às 22h UTC de 13/12 e a estimativa preliminar de recuperação: https://www.theregister.com/off-prem/2026/12/13/microsoft-has-broken-its-own-cloud-again-this-time-azure-storage-and-a-dozen-downstream-services/5316267
 - Neowin — linha do tempo do incidente conforme os updates da Microsoft: https://www.neowin.net/news/major-microsoft-azure-outage-takes-down-services-worldwide/
