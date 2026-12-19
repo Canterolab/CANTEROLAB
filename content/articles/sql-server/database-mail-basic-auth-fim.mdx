@@ -1,6 +1,6 @@
 ---
-title: "Database Mail vai parar de avisar no fim de dezembro — e o silêncio é o pior sintoma"
-description: "O Database Mail só sabe Basic auth, e a Microsoft desliga o Basic auth do SMTP AUTH por padrão no fim de dezembro de 2026. Alertas do SQL Agent e sp_send_dbmail param de enviar — sem erro visível. Como checar e trocar a rota antes do prazo."
+title: "Database Mail sem OAuth: o Basic auth do SMTP AUTH começa a desligar no fim de janeiro — e o silêncio é o pior sintoma"
+description: "O desligamento do Basic auth do SMTP AUTH começa no fim de janeiro de 2027, em rollout gradual. O Database Mail não suporta OAuth; há isenção self-service para até 50 caixas até 31/03/2027. Como checar e trocar a rota."
 date: "2026-12-08"
 category: "SQL Server"
 tags:
@@ -10,24 +10,26 @@ tags:
   - Microsoft 365
   - SMTP AUTH
 published: true
+updated: "2026-12-19"
 featured: false
 readingTime: "5 min"
 ---
 
-Se um backup falhar no fim de dezembro e ninguém souber, o problema pode não ser o backup. Pode ser o e-mail que deveria avisar sobre ele.
+> **Atualização 19/12/2026:** a Microsoft revisou a timeline depois da publicação original. O desligamento começa no fim de janeiro de 2027, em rollout gradual, com isenção self-service para até 50 caixas até 31/03/2027. O restante — como checar e trocar a rota — continua valendo.
 
-O Database Mail — o mecanismo que o SQL Server usa para enviar alertas do SQL Agent, notificações de job e qualquer `sp_send_dbmail` — só sabe autenticar com Basic auth, Windows auth ou sem autenticação. Não existe opção de OAuth. E a Microsoft desliga o Basic auth do SMTP AUTH por padrão para tenants existentes no fim de dezembro de 2026. Quem hoje envia alerta via `smtp.office365.com` com usuário e senha vai parar de enviar — silenciosamente.
+Se um backup falhar quando o rollout alcançar a sua tenant e ninguém souber, o problema pode não ser o backup. Pode ser o e-mail que deveria avisar sobre ele.
+
+O Database Mail — o mecanismo que o SQL Server usa para enviar alertas do SQL Agent, notificações de job e qualquer `sp_send_dbmail` — só sabe autenticar com Basic auth, Windows auth ou sem autenticação. Não existe opção de OAuth. E a Microsoft começa a desligar o Basic auth do SMTP AUTH no fim de janeiro de 2027, em rollout gradual. Quem envia via `smtp.office365.com` com usuário e senha para de enviar quando a mudança chegar à tenant, salvo isenção — silenciosamente.
 
 ## O que muda, e quando
 
-A timeline é da própria Microsoft, publicada pelo Exchange Team em 27 de janeiro de 2026 (e já revisada duas vezes antes disso — vale conferir a versão atual, não artigos antigos que falam em abril de 2026):
+Timeline revisada pela Microsoft (Exchange Team, 16/12/2026; Azure SQL Blog, 18/12/2026):
 
-- **Até dezembro de 2026:** nada muda, o Basic auth do SMTP AUTH continua funcionando como sempre.
-- **Fim de dezembro de 2026:** o Basic auth do SMTP AUTH é desligado **por padrão** para tenants existentes. O administrador ainda consegue religar — é uma mudança de padrão, não a remoção definitiva.
-- **Tenants criados depois de dezembro de 2026:** o Basic auth do SMTP AUTH já nasce indisponível; OAuth é o método suportado.
-- **2º semestre de 2027:** a Microsoft anuncia a data da remoção definitiva.
+- **Fim de janeiro de 2027:** começa o rollout gradual da desativação por padrão do Basic auth do SMTP AUTH. Não é corte único: a falha chega quando o rollout alcançar a sua tenant.
+- **Isenção temporária:** até 50 caixas por tenant podem seguir com Basic auth até 31/03/2027 — essa data é o fim da isenção, não uma remoção universal anunciada — via diagnóstico self-service, com Global Admin ou Exchange Admin. `SmtpClientAuthenticationDisabled = $false` não isenta.
+- **Solução definitiva:** a Microsoft afirma estar avaliando opções para o Database Mail, sem plano ou prazo anunciados. Isenção é ponte, não destino.
 
-Ou seja: o prazo de dezembro não é o fim do mundo, mas é o fim do comportamento atual. Quem deixar para depois vai descobrir o problema pelo pior caminho — um alerta que nunca chegou.
+A timeline anterior (fim de dezembro de 2026, fonte de 27/01/2026) ficou como histórico; os posts novos não confirmam nem revogam os pontos que não tratam (tenants novos, remoção definitiva).
 
 ## Por que o silêncio é o pior sintoma
 
@@ -102,12 +104,15 @@ Dois detalhes que derrubam a troca mesmo com a rota certa:
 1. Envie um teste simples e confirme em `sysmail_allitems`:
 
 ```sql
+DECLARE @mailitem_id int;
 EXEC msdb.dbo.sp_send_dbmail @profile_name = N'DBA Alerts',
-     @recipients = N'[email protected]', @subject = N'Database Mail test', @body = N'test';
+     @recipients = N'[email protected]', @subject = N'Database Mail test', @body = N'test',
+     @mailitem_id = @mailitem_id OUTPUT;
 
-SELECT TOP (5) mailitem_id, sent_status, sent_date
+-- sent confirma aceitação pelo SMTP; confirme também a chegada na caixa
+SELECT mailitem_id, sent_status, sent_date
 FROM msdb.dbo.sysmail_allitems
-ORDER BY mailitem_id DESC;
+WHERE mailitem_id = @mailitem_id;  -- se unsent/retrying, reconsulte o mesmo id, sem reenviar
 ```
 
 2. Teste o caminho do operador, que é o que o SQL Agent usa: `EXEC msdb.dbo.sp_notify_operator @profile_name = N'DBA Alerts', @name = N'DBA Team', @subject = N'Operator test', @body = N'test';`
@@ -117,12 +122,15 @@ ORDER BY mailitem_id DESC;
 
 ## Fechamento
 
-Esse é um daqueles problemas em que o prazo é conhecido, a correção é simples e o sintoma é a ausência de sintoma. O custo de checar é uma query em `sysmail_help_account_sp`; o custo de não checar é descobrir em janeiro que os alertas de dezembro nunca chegaram.
+Esse é um daqueles problemas em que o prazo é conhecido, a correção é simples e o sintoma é a ausência de sintoma. O custo de checar é uma query em `sysmail_help_account_sp`; o custo de não checar é descobrir, já com o rollout na sua tenant, que os alertas pararam de chegar.
 
-Se você usa Database Mail com Microsoft 365, vale rodar a checagem agora, escolher a rota e testar antes do fim do mês — enquanto ainda dá para errar com calma.
+Se você usa Database Mail com Microsoft 365, vale rodar a checagem agora, escolher a rota e testar antes de o rollout alcançar a tenant — ou pedir a isenção como ponte enquanto troca a rota — enquanto ainda dá para errar com calma.
 
 ## Fontes
 
 - Microsoft Tech Community (Exchange Team) — "Updated Exchange Online SMTP AUTH Basic Authentication Deprecation Timeline", 27 jan. 2026: https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835
 - Microsoft Learn — "How to set up a multifunction device or application to send email using Microsoft 365" (conector, HVE e relay): https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365
 - ScanRelay — "SQL Server Database Mail and SQL Agent alerts after Microsoft 365 Basic auth is off" (guia prático com os cheques em `sysmail_help_account_sp`, o erro 5.7.139/5.7.30 e a troca de conta por T-SQL; publicado 07/12/2026): https://scanrelay.infinihash.com/guides/sql-server-database-mail-microsoft-365-basic-auth
+
+- Exchange Team — reminder SMTP AUTH Basic auth (16/12/2026): https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078
+- Azure SQL Blog — Database Mail e Exchange Online auth (18/12/2026): https://techcommunity.microsoft.com/blog/azuresqlblog/action-required-prepare-database-mail-for-upcoming-exchange-online-authenticatio/4583670
