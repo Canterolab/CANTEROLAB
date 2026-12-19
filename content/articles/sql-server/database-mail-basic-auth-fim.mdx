@@ -112,7 +112,7 @@ EXEC msdb.dbo.sp_send_dbmail @profile_name = N'DBA Alerts',
 -- sent confirma aceitação pelo SMTP; confirme também a chegada na caixa
 SELECT mailitem_id, sent_status, sent_date
 FROM msdb.dbo.sysmail_allitems
-WHERE mailitem_id = @mailitem_id;
+WHERE mailitem_id = @mailitem_id;  -- se unsent/retrying, reconsulte o mesmo id, sem reenviar
 ```
 
 2. Teste o caminho do operador, que é o que o SQL Agent usa: `EXEC msdb.dbo.sp_notify_operator @profile_name = N'DBA Alerts', @name = N'DBA Team', @subject = N'Operator test', @body = N'test';`
