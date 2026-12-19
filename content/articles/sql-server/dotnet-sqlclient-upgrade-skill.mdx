@@ -1,0 +1,54 @@
+---
+title: "Skill de agente migra .NET pro Microsoft.Data.SqlClient — e o gargalo vira certificado"
+description: "A skill dotnet-sqlclient-upgrade (GA) migra apps .NET do System.Data.SqlClient pro Microsoft.Data.SqlClient com baseline de testes. Encrypt=Strict usa TDS 8.0, mas não garante TLS 1.3."
+date: "2026-12-19"
+category: "SQL Server"
+tags:
+  - SQL Server
+  - .NET
+  - Agentes
+  - Segurança
+published: false
+featured: false
+readingTime: "4 min"
+---
+
+Em 17/12 a Microsoft adicionou a skill `dotnet-sqlclient-upgrade` às Azure SQL skills, em GA, para GitHub Copilot, Claude Code, Codex e Cursor. Ela faz dois trabalhos: migra apps .NET de `System.Data.SqlClient` para `Microsoft.Data.SqlClient` e atualiza versões antigas do driver novo para uma suportada.
+
+O motivo é direto: TLS 1.3, `Encrypt=Strict` e managed identity só existem no `Microsoft.Data.SqlClient`. Nada disso chega ao driver antigo.
+
+## Como a skill trabalha
+
+Você aponta o agente pro repositório e pede a migração — ou um diagnóstico, sem editar arquivos, pra ver o tamanho do trabalho antes. Segundo a Microsoft, ela:
+
+1. Builda e roda os testes primeiro, pra ter baseline antes de mexer.
+2. Descobre qual pacote realmente controla a versão do driver — importa quando é um provider do EF Core ou Central Package Management.
+3. Percorre as release notes entre a sua versão e a alvo e confere cada mudança contra o seu código.
+4. Para e pergunta antes de mexer em autenticação, target frameworks, ORMs ou APIs públicas.
+
+Instalação:
+
+```bash
+npx skills add microsoft/microsoft-sql
+```
+
+## A pegadinha: criptografia por padrão
+
+O `Microsoft.Data.SqlClient` criptografa conexões por padrão desde a versão 4.0; o `System.Data.SqlClient` não. Resultado prático: parte dos apps para de conectar depois do upgrade até os certificados serem resolvidos. A skill sinaliza essas connection strings e, segundo a Microsoft, não desliga a validação de certificado pra fazer o build passar — que é exatamente o atalho que a gente vê em produção com `TrustServerCertificate=true`.
+
+## O gargalo muda de lugar
+
+Depois da migração, duas mudanças apertam a segurança: `Encrypt=Strict` (TDS 8.0, sempre validando o certificado; pode negociar TLS 1.2 conforme o servidor) e trocar usuário/senha por `Authentication=ActiveDirectoryManagedIdentity`.
+
+Só que TLS 1.3 ponta a ponta exige TDS 8.0 no servidor. No Azure SQL, ok. No SQL Server self-hosted, precisa ser 2022 ou mais novo — versões anteriores não suportam TDS 8.0 — e um certificado que os clientes confiem, emitido pro hostname da connection string.
+
+Ou seja: a skill resolve o lado do código. O lado do servidor — versão, certificado, hostname — continua sendo trabalho de quem opera. Quem tem estate legado de varejo com SQL Server antigo descobre rápido que o upgrade do driver é a parte fácil.
+
+## O que fica
+
+Trate a skill como primeira passada, não oráculo: baseline de testes antes/depois, branch separada, e olho humano nas connection strings sinalizadas. E o inventário de quais apps ainda referenciam `System.Data.SqlClient` continua seu — a skill migra o repo que você apontar, não descobre o estate.
+
+## Fontes
+
+- Microsoft SQL Server Blog — skill dotnet-sqlclient-upgrade (17/12/2026): https://techcommunity.microsoft.com/blog/sqlserver/upgrade-to-microsoft-data-sqlclient-without-stopping-feature-work/4582069
+- Azure Updates — GA da skill: https://azure.microsoft.com/updates?id=583435
