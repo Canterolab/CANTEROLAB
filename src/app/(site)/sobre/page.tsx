@@ -95,8 +95,8 @@ export default function AboutPage() {
             <p>
               A base técnica veio da formação em SQL Server na Impacta, com o Prof. Landry
               Duailibe. Depois vieram Python para automatizar o que era manual, C# e .NET para
-              construir ferramentas internas e, agora, Azure SQL e IA aplicada ao
-              desenvolvimento.
+              construir ferramentas internas e, agora, Azure SQL, IA aplicada ao
+              desenvolvimento e os estudos de AWS.
             </p>
             <p>
               Na rotina com tecnologia, muita coisa só fica clara depois de testar, errar e
