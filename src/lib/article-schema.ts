@@ -3,6 +3,7 @@ import { z } from "zod";
 export const ARTICLE_CATEGORIES = [
   { slug: "sql-server", label: "SQL Server" },
   { slug: "azure", label: "Azure" },
+  { slug: "aws", label: "AWS" },
   { slug: "python", label: "Python" },
   { slug: "ia", label: "IA" },
   { slug: "carreira", label: "Carreira" },
@@ -27,6 +28,7 @@ export const articleSlugSchema = z
 export const articleCategorySlugSchema = z.enum([
   "sql-server",
   "azure",
+  "aws",
   "python",
   "ia",
   "carreira",
