@@ -1,0 +1,46 @@
+---
+title: "SQL Server na AWS: o RDS tira o sysadmin — e isso muda o trabalho do DBA"
+description: "Começando a estudar AWS vindo do SQL Server: no RDS o engine é real, mas sysadmin, xp_cmdshell e acesso ao host ficam com a AWS. O que muda na prática."
+date: "2026-12-20"
+category: "AWS"
+tags:
+  - AWS
+  - SQL Server
+  - RDS
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Vou estudar AWS, e o ponto de entrada natural pra quem vem de SQL Server é o Amazon RDS for SQL Server: instância gerenciada, versão escolhida por você entre as suportadas, backup e patching pela AWS, conexão pelo SSMS como sempre.
+
+A surpresa vem no primeiro login: **no RDS padrão, o cliente não recebe `sysadmin`**. O master user entra em `processadmin`, `public` e `setupadmin`, e quem cria um banco vira `db_owner` dele — mas `sysadmin`, `serveradmin`, `securityadmin`, `dbcreator`, `diskadmin` e `bulkadmin` não estão disponíveis. Nem acesso ao host: sem shell, SSH ou RDP.
+
+## O que sai junto
+
+Da lista oficial de limitações da AWS, o que mais pesa pra quem opera varejo:
+
+- `xp_cmdshell` e maintenance plans: não suportados.
+- CLR: não suportado no SQL Server 2017 em diante.
+- FILESTREAM, replicação, log shipping, snapshots de banco, triggers de servidor: não suportados.
+- Linked servers: suporte limitado — quem vive de integração sente.
+- Backup nativo `.bak` existe, mas via stored procedures da AWS para o S3, não pra caminho local.
+- SQL Agent roda nas edições Enterprise, Standard e Web, com restrições (jobs centrados em T-SQL, sem steps cmd/PowerShell, sem alerts/operators). Multi-AZ usa mirroring ou Always On AG conforme edição/versão; jobs SSIS e T-SQL têm regras próprias por edição.
+
+Tarefa administrativa vira procedure `rds_` no `msdb`, parameter group e console/API. É o mesmo choque de quem sai do on-prem pro Azure SQL, com sotaque diferente.
+
+## E se eu precisar do servidor?
+
+Duas saídas, com escopos diferentes: **RDS Custom** devolve acesso ao sistema operacional e ao banco mantendo automação de setup/backup, com limites próprios; **SQL Server em EC2** é o servidor inteiro seu — sysadmin, host, e também patching, backup e HA por sua conta.
+
+E existe a terceira via que a AWS empurra: sair do SQL Server. O Babelfish for Aurora PostgreSQL aceita conexão de cliente SQL Server (porta 1433, T-SQL) sobre um cluster Aurora PostgreSQL, com o Compass avaliando compatibilidade do DDL e o DMS migrando dados, e CDC pode reduzir a interrupção na virada. Não é SQL Server — é uma camada de compatibilidade, e o assessment existe porque nem todo T-SQL atravessa.
+
+## O que fica
+
+Pra estudar: RDS primeiro, porque o choque do sysadmin ensina o modelo gerenciado da AWS rápido. Antes de qualquer migração real, a lição é a de sempre: cruzar cada feature que você usa com a lista de não suportadas da versão exata, e testar backup, restore e failover no destino.
+
+## Fontes
+
+- AWS Docs — Amazon RDS for Microsoft SQL Server: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_SQLServer.html
+- AWS Docs — roles não disponíveis no RDS for SQL Server: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/SQLServer.Concepts.General.FeatureSupport.UnsupportedRoles.html
+- AWS Docs — migração SQL Server para Babelfish: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/babelfish-migration.html
