@@ -25,7 +25,7 @@ Da lista oficial de limitações da AWS, o que mais pesa pra quem opera varejo:
 - FILESTREAM, replicação, log shipping, snapshots de banco, triggers de servidor: não suportados.
 - Linked servers: suporte limitado — quem vive de integração sente.
 - Backup nativo `.bak` existe, mas via stored procedures da AWS para o S3, não pra caminho local.
-- SQL Agent roda nas edições Enterprise, Standard e Web, com restrições (jobs centrados em T-SQL, sem steps cmd/PowerShell, sem alerts/operators). Multi-AZ usa mirroring ou Always On AG conforme edição/versão; jobs SSIS e T-SQL têm regras próprias por edição.
+- SQL Agent pode agendar SSIS em configurações compatíveis. No Multi-AZ, a replicação de jobs é configurada à parte e só copia jobs elegíveis com etapas T-SQL.
 
 Tarefa administrativa vira procedure `rds_` no `msdb`, parameter group e console/API. É o mesmo choque de quem sai do on-prem pro Azure SQL, com sotaque diferente.
 
