@@ -1,5 +1,14 @@
 [
   {
+    "id": "e1a2b810-d3db-4990-8800-eb8d0bf9825d",
+    "title": "IA: explorando o potencial da inteligência artificial generativa",
+    "issuer": "Alura",
+    "date": "2026-12-20",
+    "credentialId": "e1a2b810-d3db-4990-8800-eb8d0bf9825d",
+    "credentialUrl": "https://cursos.alura.com.br/certificate/e1a2b810-d3db-4990-8800-eb8d0bf9825d",
+    "description": "Curso online de 8 horas: IAs de texto, modelos de linguagem, IAs para análises e geradores de imagens."
+  },
+  {
     "id": "674e3e6b-c6c0-49d9-9140-5a7a2c167436",
     "title": "Autoridade em SQL",
     "issuer": "DevMedia",
