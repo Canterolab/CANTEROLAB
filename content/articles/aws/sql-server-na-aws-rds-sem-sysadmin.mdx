@@ -14,7 +14,7 @@ readingTime: "4 min"
 
 Vou estudar AWS, e o ponto de entrada natural pra quem vem de SQL Server é o Amazon RDS for SQL Server: instância gerenciada, versão escolhida por você entre as suportadas, backup e patching pela AWS, conexão pelo SSMS como sempre.
 
-A surpresa vem no primeiro login: **não existe sysadmin**. O master user entra em `processadmin`, `public` e `setupadmin`, e quem cria um banco vira `db_owner` dele — mas `sysadmin`, `serveradmin`, `securityadmin`, `dbcreator`, `diskadmin` e `bulkadmin` não estão disponíveis. Nem acesso ao host: sem shell, SSH ou RDP.
+A surpresa vem no primeiro login: **no RDS padrão, o cliente não recebe `sysadmin`**. O master user entra em `processadmin`, `public` e `setupadmin`, e quem cria um banco vira `db_owner` dele — mas `sysadmin`, `serveradmin`, `securityadmin`, `dbcreator`, `diskadmin` e `bulkadmin` não estão disponíveis. Nem acesso ao host: sem shell, SSH ou RDP.
 
 ## O que sai junto
 
@@ -25,7 +25,7 @@ Da lista oficial de limitações da AWS, o que mais pesa pra quem opera varejo:
 - FILESTREAM, replicação, log shipping, snapshots de banco, triggers de servidor: não suportados.
 - Linked servers: suporte limitado — quem vive de integração sente.
 - Backup nativo `.bak` existe, mas via stored procedures da AWS para o S3, não pra caminho local.
-- SQL Agent roda nas edições Enterprise, Standard e Web, com restrições (jobs centrados em T-SQL, sem steps cmd/PowerShell, sem alerts/operators). Multi-AZ usa mirroring ou Always On AG conforme edição/versão.
+- SQL Agent roda nas edições Enterprise, Standard e Web, com restrições (jobs centrados em T-SQL, sem steps cmd/PowerShell, sem alerts/operators). Multi-AZ usa mirroring ou Always On AG conforme edição/versão; jobs SSIS e T-SQL têm regras próprias por edição.
 
 Tarefa administrativa vira procedure `rds_` no `msdb`, parameter group e console/API. É o mesmo choque de quem sai do on-prem pro Azure SQL, com sotaque diferente.
 
