@@ -168,7 +168,7 @@ export default function AboutPage() {
             <h2 id="continuar">Gostou do que leu? Continue explorando o Lab.</h2>
             <p>
               Os artigos, os projetos e os estudos ficam aqui no site. Para acompanhar o
-              autor, os canais são LinkedIn e GitHub.
+              Lab, os canais são Threads, LinkedIn, Instagram e GitHub.
             </p>
           </div>
           <div className="links">
