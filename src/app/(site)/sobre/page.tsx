@@ -167,8 +167,8 @@ export default function AboutPage() {
             <span className="cl-label">Blog de estudos · Conhecimento</span>
             <h2 id="continuar">Gostou do que leu? Continue explorando o Lab.</h2>
             <p>
-              Os artigos, os projetos e os estudos ficam aqui no site. Para acompanhar o
-              Lab, os canais são Threads, LinkedIn, Instagram e GitHub.
+              Os artigos, os projetos e os estudos ficam aqui no site. Os links para Threads,
+              LinkedIn, Instagram e GitHub estão na home, em Acompanhe o Lab.
             </p>
           </div>
           <div className="links">
