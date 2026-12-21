@@ -202,6 +202,14 @@ export default function Home() {
           <Link className="cl-btn cl-btn--primary" href="/artigos">
             Ver todos os artigos
           </Link>{" "}
+          <a
+            className="cl-btn cl-btn--link"
+            href="https://www.threads.com/@alefcantero"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Threads
+          </a>{" "}
           {links.linkedin ? (
             <a
               className="cl-btn cl-btn--link"
