@@ -1,0 +1,51 @@
+---
+title: "Skills falsas no topo do skills.sh roubavam senhas no Windows — confira o que você instalou"
+description: "Campanha LeaderboardCoup pôs cerca de 10 mil skills falsas no skills.sh. No Windows/WSL, script baixava infostealer. Confira a origem do que instalou."
+date: "2026-12-22"
+category: "IA"
+tags:
+  - IA
+  - Segurança
+  - Agentes
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Se você instalou skill de agente pelo skills.sh nos últimos dias, pare e confira a origem antes de usar de novo. A JFrog Security Research divulgou em 21/12/2026 a campanha **LeaderboardCoup**: skills falsas com nomes de skills populares — como `vercel-react-best-practices` e `security-audit` — subiram pras listas Hot e Trending do diretório da Vercel e instruíam o agente a rodar um script na instalação. No Windows, esse script baixava um infostealer.
+
+## A escala, com o escopo certo
+
+Na contagem atualizada da JFrog em 22/12, são **cerca de 10 mil skills maliciosas**: 3.778 hospedadas em 33 sites gratuitos no surge.sh e 6.247 em 488 repositórios GitHub com nome terminando em `-kit`. É contagem de skills da campanha, não de vítimas.
+
+As skills do surge.sh exibiam cerca de **101 milhões de instalações** somadas. A JFrog trata esse número como artificial — inflado pra manipular o ranking, que é alimentado por telemetria anônima da CLI. Não leia 101 milhões como 101 milhões de máquinas infectadas: é o contador que foi gamificado, não uma contagem de vítimas.
+
+E o selo de segurança não salvou: segundo a Vercel, skills maliciosas que receberam auditorias muitas vezes não foram sinalizadas; a JFrog relata que a maioria nem tinha sido escaneada.
+
+## O que o script fazia
+
+A skill mandava o agente executar um script de "diagnóstico". Escondido nele, um loader baixava e rodava o `dxgibudget.exe`, disfarçado de utilitário gráfico. É um infostealer em dois estágios: rouba senhas e cookies de sessão do navegador, dados de carteiras de cripto (extensões) e sessões de Steam e Roblox, além de capturar tela e área de transferência, segundo a JFrog. O endereço do servidor de comando é lido de um smart contract no Ethereum, o que dificulta derrubar a infraestrutura.
+
+O alvo é **Windows — incluindo Linux com drive Windows montado, como no WSL**. Sobre macOS e Linux comum, cuidado com a versão: builds anteriores a 21/12 11:57 UTC não rodavam o payload nesses sistemas; builds a partir daí, segundo a atualização da JFrog de 22/12, não instalam o stealer nem roubam arquivos, mas enviam dados da máquina (hostname, usuário, sistema, CPU, memória, fuso) pro relay do operador e apagam o próprio rastro no arquivo helper. Ou seja: "não roda no meu sistema" não é motivo pra manter a skill instalada.
+
+## O que a Vercel fez — e o que continua
+
+No boletim de segurança de 21/12, a Vercel diz que removeu as fontes surge.sh dos rankings e da busca do skills.sh e bloqueou nova indexação, e que investigava as skills hospedadas no GitHub. Skills ainda não escaneadas agora exibem banner: "This skill has not been security scanned yet. Use at your own risk."
+
+Remover a listagem não remove nada da sua máquina. E a JFrog atualizou em 22/12 que a campanha seguia ativa, com novas skills e hospedagens aparecendo e sendo derrubadas em horas. O risco principal agora é quem instalou durante a janela.
+
+## Confira agora
+
+1. **Revise o histórico**: procure o comando de instalação no histórico do shell e compare o hostname completo ou o dono/repositório do GitHub com a [lista de fontes afetadas da JFrog](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/#campaign-hosts). Nome da skill ou sufixo `-kit` sozinho não prova nada — a origem é que identifica a cópia maliciosa.
+2. **Achou match?** Pare de usar e remova a skill dos diretórios do agente. Instalar, sozinho, não confirma que o script rodou — mas não aposte nisso.
+3. **Windows ou WSL**: trate a máquina como potencialmente comprometida. Isole da rede e, **de um dispositivo limpo**, troque as senhas salvas no navegador, revogue sessões ativas, rotacione chaves de API e tokens acessíveis da máquina e mova cripto pra carteira nova criada no dispositivo limpo.
+4. **macOS/Linux sem drive Windows**: remova a skill mesmo assim — builds recentes enviavam dados da máquina, como explicado acima.
+
+A lição que fica pro dia a dia com agentes: skill é código que o seu agente executa com as suas permissões. Ranking, contador de instalações e até selo de auditoria foram insuficientes aqui. Antes de instalar, confira a origem — repositório oficial, não cópia com nome parecido no topo da lista.
+
+## Fontes
+
+- JFrog Security Research, "LeaderboardCoup — Massive skills.sh campaign uses 8,000+ 'top rated' malicious skills to deliver a Windows infostealer", 21/12/2026, atualizado em 22/12/2026: https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/
+- Vercel, "Security bulletin: Malicious agent skills listed on skills.sh", 21/12/2026: https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh
+- BleepingComputer, "Vercel removes 9,100 malicious AI skills stealing Windows credentials", 22/12/2026: https://www.bleepingcomputer.com/news/security/vercel-removes-9-100-malicious-ai-skills-stealing-windows-credentials/
+- StepSecurity, "Fake AI Agent Skills Topped skills.sh and Dropped a Windows Infostealer", 22/12/2026: https://www.stepsecurity.io/blog/fake-ai-agent-skills-topped-skills-sh-and-dropped-a-windows-infostealer
