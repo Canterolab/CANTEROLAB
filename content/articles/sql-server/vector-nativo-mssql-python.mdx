@@ -7,7 +7,7 @@ tags:
   - SQL Server
   - Python
   - IA
-published: false
+published: true
 featured: false
 readingTime: "4 min"
 ---
@@ -20,20 +20,23 @@ Não é tudo novidade da mesma versão. O suporte nativo a `float32` já existia
 
 O suporte é opt-in: aplicação existente não muda de comportamento ao atualizar o driver. `"v1"` cobre `float32`; `"v2"` cobre `float32` e `float16`.
 
+O teste mínimo é de leitura, em duas conexões de laboratório — uma sem o opt-in, outra com `"v1"` — sobre o mesmo valor fictício:
+
 ```python
-from mssql_python import Vector, connect
+from mssql_python import connect
 
-conn = connect(connection_string, VectorTypeSupport="v2")
+query = "SELECT CAST('[1.25,-2.5,0.5]' AS VECTOR(3))"
 
-with conn.cursor() as cursor:
-    v = Vector([0.1, 0.2, 0.3], base_type="float32")
-    cursor.execute("INSERT INTO dbo.documents (embedding) VALUES (?)", v)
-    cursor.execute("SELECT embedding FROM dbo.documents")
-    embedding = cursor.fetchone()[0]   # Vector
-    values = list(embedding)
+with connect(connection_string) as conn:  # modo padrão
+    value = conn.cursor().execute(query).fetchone()[0]
+    print(type(value))  # str — o vetor volta como texto JSON
+
+with connect(connection_string, VectorTypeSupport="v1") as conn:
+    value = conn.cursor().execute(query).fetchone()[0]
+    print(type(value))  # Vector — binário, já tipado
 ```
 
-Exemplo com vetores fictícios, no formato do post oficial — não rodei esse teste aqui, e não prometo ganho de latência: o que muda é o formato (binário em vez de JSON) e o tipo que volta pro código. `Vector` expõe `base_type` e `dimensions`, comporta-se como sequência Python, SQL NULL volta como `None`, e NaN, infinito e valores fora da faixa do tipo base são rejeitados antes do envio. Funciona com `executemany`, parâmetros de saída, bulk copy e APIs Arrow.
+Não executei esse teste aqui; é o desenho pra você rodar no seu laboratório e conferir o tipo retornado nos dois modos. Não prometo ganho de latência: o que muda é o formato (binário em vez de JSON) e o tipo que volta pro código. `Vector` expõe `base_type` e `dimensions`, comporta-se como sequência Python, SQL NULL volta como `None`, e NaN, infinito e valores fora da faixa do tipo base são rejeitados antes do envio. Funciona com `executemany`, parâmetros de saída, bulk copy e APIs Arrow.
 
 Antes de ligar, audite o código que hoje lê a coluna como texto: ele passa a receber `Vector`, não string.
 
@@ -48,3 +51,5 @@ O post oficial nomeia Azure SQL Database e SQL Server 2025 — não estendo pra 
 - SQL Server Blog, 18/12/2026: https://techcommunity.microsoft.com/blog/sqlserver/mssql-python-1-19-and-1-20-native-vectors-table-valued-parameters-retries-and-ca/4583441
 - Microsoft Learn, mapeamento de tipos do driver: https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/data-type-mappings?view=sql-server-ver17
 - Microsoft Learn, VECTOR_DISTANCE: https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql?view=sql-server-ver17
+- Azure Updates, GA do suporte (AZ583697): https://azure.microsoft.com/updates?id=583697
+- Microsoft Learn, notas de versão do SQL Server 2025: https://learn.microsoft.com/sql/sql-server/sql-server-2025-release-notes
