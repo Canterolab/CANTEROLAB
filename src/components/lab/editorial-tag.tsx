@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 const editoriaClass: Record<string, string> = {
   "sql-server": "ed-sqlserver",
   azure: "ed-azure",
+  aws: "ed-aws",
+  mysql: "ed-mysql",
   python: "ed-python",
   ia: "ed-ia",
   carreira: "ed-carreira",
