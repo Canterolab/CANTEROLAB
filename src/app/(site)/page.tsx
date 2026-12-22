@@ -84,7 +84,7 @@ export default function Home() {
         </h1>
         <p className="cl-rise d2">
           Artigos e anotações de quem resolve problemas de SQL Server, Azure, Python e IA no
-          dia a dia, e os estudos de AWS que estão começando.
+          dia a dia, e os estudos de AWS e MySQL que estão começando.
         </p>
       </section>
 
