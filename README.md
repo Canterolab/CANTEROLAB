@@ -1,79 +1,89 @@
-<!-- ═══════════════════ BANNER ═══════════════════ -->
 <p align="center">
-  <img src="./public/readme/banner.svg" width="100%" alt="Canterolab — Dados + IA: SQL Server, Python e LLM Apps, com o Edgar, mascote em pixel art" />
+  <a href="https://canterolab.com.br">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="./public/readme/pro/banner-light.svg" />
+      <img src="./public/readme/pro/banner-dark.svg" width="100%" alt="Alef Cantero, Tech Lead em dados e IA. SQL Server, Python e LLMs. CanteroLab." />
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <a href="https://www.linkedin.com/in/alef-cantero-5b9916158/"><img src="./public/readme/btn-linkedin.svg" width="180" alt="LinkedIn" /></a>
-  &nbsp;
-  <a href="https://instagram.com/alefcantero"><img src="./public/readme/btn-instagram.svg" width="180" alt="Instagram" /></a>
-  &nbsp;
-  <a href="https://canterolab.com.br"><img src="./public/readme/btn-site.svg" width="180" alt="Site canterolab.com.br" /></a>
+  <a href="https://canterolab.com.br"><b>Site</b></a> &nbsp;·&nbsp;
+  <a href="https://www.linkedin.com/in/alef-cantero-5b9916158/"><b>LinkedIn</b></a> &nbsp;·&nbsp;
+  <a href="https://instagram.com/alefcantero"><b>Instagram</b></a> &nbsp;·&nbsp;
+  <a href="https://canterolab.com.br/contato"><b>Contato</b></a>
 </p>
 
-<p align="center">
-  <img src="https://komarev.com/ghpvc/?username=Canterolab&amp;color=00A0FF&amp;style=for-the-badge&amp;label=VIEWS" alt="Visitas ao perfil Canterolab" />
-</p>
+Sou Tech Lead em ERP de varejo (Linx Sistemas) e trabalho com **SQL Server** há mais de 8 anos: administração, otimização de queries e backend de dados.
 
-<!-- ═══════════════════ PLAYER ═══════════════════ -->
-<img src="./public/readme/h-player.svg" width="100%" alt="Player" />
+Hoje uso essa base para desenvolver com **IA**: aplicações, agentes e automações com LLMs que consultam e analisam dados de negócio. O que estudo e testo pelo caminho vira artigo no [CanteroLab](https://canterolab.com.br).
 
-```sql
-SELECT
-    'Canterolab'                            AS [Profile],
-    'Alef Cantero'                          AS [Name],
-    '8+ years'                              AS [SQL_Server_Experience],
-    'Retail ERP (Linx Sistemas)'            AS [Domain],
-    'AI-powered apps: LLMs, agents, RAG'    AS [Current_Focus],
-    'LLM APIs, MCP, Python, C# / .NET'      AS [Currently_Learning],
-    'AI-901, DP-800, DP-900, DP-300'        AS [Next_Certifications];
-```
+## Projetos
 
-**Canterolab** é meu espaço para compartilhar estudos, projetos e experimentos com dados, automação e **desenvolvimento com IA**.
+Todos em andamento, com código ainda não publicado.
 
-Sou **Alef Cantero**, especialista em **SQL Server** com mais de 8 anos de experiência em administração de bancos de dados, otimização de queries e soluções backend de dados, atuando principalmente em ambientes complexos de ERP de varejo (**Linx Sistemas**). Formação avançada em SQL Server pela **Impacta** (Prof. Landry Duailibe).
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://canterolab.com.br/projetos"><picture><source media="(prefers-color-scheme: light)" srcset="./public/readme/pro/atlas-light.svg" /><img src="./public/readme/pro/atlas-dark.svg" width="100%" alt="Atlas: inventário de TI" /></picture></a>
+      <p>Portal que controla o parque de equipamentos de TI, da requisição à entrega com termo de responsabilidade assinado.</p>
+      <p><b>SQL Server · Python · Flask</b></p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://canterolab.com.br/projetos"><picture><source media="(prefers-color-scheme: light)" srcset="./public/readme/pro/zenvik-light.svg" /><img src="./public/readme/pro/zenvik-dark.svg" width="100%" alt="Zenvik: dashboard de suporte" /></picture></a>
+      <p>Dashboard que integra Excel, SQL Server e a API do TomTicket para acompanhar a operação de suporte.</p>
+      <p><b>Python · Flask · SQL Server</b></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://canterolab.com.br/projetos"><picture><source media="(prefers-color-scheme: light)" srcset="./public/readme/pro/argos-light.svg" /><img src="./public/readme/pro/argos-dark.svg" width="100%" alt="Argos: auditoria de segurança" /></picture></a>
+      <p>Auditoria de segurança e integridade de projetos Python, SQL Server e IA antes do deploy.</p>
+      <p><b>Python · SQL Server · IA</b></p>
+    </td>
+    <td width="50%" valign="top">
+      <picture><source media="(prefers-color-scheme: light)" srcset="./public/readme/pro/edgar-light.svg" /><img src="./public/readme/pro/edgar-dark.svg" width="100%" alt="Edgar: agente pessoal de IA" /></picture>
+      <p>Agente que conecta e orquestra, em um só lugar, as IAs que uso no dia a dia.</p>
+      <p><b>Agentes · APIs de LLM</b></p>
+    </td>
+  </tr>
+</table>
 
-Hoje meu foco é unir essa base de dados com **IA**: construir aplicações, agentes e automações que usam LLMs para consultar, analisar e agir sobre dados reais de negócio.
+Também em desenvolvimento: **Gerador de Prompts**, em Python com modelos locais via Ollama, e **SQL Monitor**, para performance de queries, blocking e índices ausentes.
 
-<p align="center">
-  <img src="./public/readme/ficha.svg" width="100%" alt="Ficha do player: Alef Cantero, Tech Lead, dados e IA. SQL Server 9/10, Dados/ETL 8/10, Python 7/10, IA e LLMs 6/10 subindo, C#/.NET 4/10 em treino." />
-</p>
+## Artigos
 
-<!-- ═══════════════════ INVENTÁRIO ═══════════════════ -->
-<img src="./public/readme/h-inventario.svg" width="100%" alt="Inventário" />
+- [Text-to-SQL: da pergunta em português à query no SQL Server](https://canterolab.com.br/artigos/ia/text-to-sql)
+- [Investigando uma query que estava consumindo CPU](https://canterolab.com.br/artigos/sql-server/investigando-query-cpu)
+- [Embeddings sem JSON: o suporte nativo a VECTOR no mssql-python](https://canterolab.com.br/artigos/sql-server/vector-nativo-mssql-python)
+- [SQL Server na AWS: o RDS tira o sysadmin](https://canterolab.com.br/artigos/aws/sql-server-na-aws-rds-sem-sysadmin)
 
-<p align="center">
-  <img src="https://skillicons.dev/icons?i=python,cs,dotnet,azure,flask,git,github,vscode,visualstudio&amp;theme=dark" alt="Python, C#, .NET, Azure, Flask, Git, GitHub, VS Code e Visual Studio" />
-</p>
+[Ver todos os artigos](https://canterolab.com.br/artigos)
 
-<p align="center">
-  <img src="./public/readme/itens.svg" width="100%" alt="Itens de dados: SQL Server, T-SQL, SSMS, Azure SQL, ETL, Pandas, Jupyter. Itens de IA: LLM APIs, agentes, tool use, RAG, Text-to-SQL, MCP, Ollama, prompts." />
-</p>
+## Tecnologias
 
-<!-- ═══════════════════ FASES ═══════════════════ -->
-<img src="./public/readme/h-fases.svg" width="100%" alt="Fases (projetos)" />
+| Área | Ferramentas |
+| :--- | :--- |
+| **Dados** | SQL Server, T-SQL, Azure SQL, SSMS, ETL, Pandas, Jupyter |
+| **IA** | APIs de LLM, agentes, tool use, RAG, Text-to-SQL, MCP, Ollama |
+| **Desenvolvimento** | Python, Flask, Git, GitHub, VS Code |
+| **Estudando** | C# / .NET |
 
-<p align="center">
-  <img src="./public/readme/fase-edgar.svg" width="49%" alt="Fase 01: Edgar, Pixel Agent — em desenvolvimento" />
-  <img src="./public/readme/fase-prompts.svg" width="49%" alt="Fase 02: Gerador de Prompts — em desenvolvimento" />
-</p>
-<p align="center">
-  <img src="./public/readme/fase-zenvik.svg" width="49%" alt="Fase 03: Zenvik, dashboard de suporte — em desenvolvimento" />
-  <img src="./public/readme/fase-monitor.svg" width="49%" alt="Fase 04: SQL Monitor, observabilidade — em desenvolvimento" />
-</p>
-<p align="center">
-  <a href="https://github.com/Canterolab/sqlserver-estudos"><img src="./public/readme/fase-sqlserver-estudos.svg" width="49%" alt="Fase 05: sqlserver-estudos — abrir repositório" /></a>
-  <a href="https://github.com/Canterolab/csharp-estudos"><img src="./public/readme/fase-csharp-estudos.svg" width="49%" alt="Fase 06: csharp-estudos — abrir repositório" /></a>
-</p>
+## Repositórios de estudo
 
-<!-- ═══════════════════ MISSÕES ═══════════════════ -->
-<img src="./public/readme/h-missoes.svg" width="100%" alt="Missões" />
+| Repositório | Conteúdo |
+| :--- | :--- |
+| [sqlserver-estudos](https://github.com/Canterolab/sqlserver-estudos) | T-SQL, de JOINs e CTEs a índices, desafios de ERP e o plano de estudos da DP-800 |
+| [csharp-estudos](https://github.com/Canterolab/csharp-estudos) | C#, dos fundamentos à integração com SQL Server |
+| [Scripts-SQLSERVER](https://github.com/Canterolab/Scripts-SQLSERVER) | Procedures de indicadores de suporte: chamados fechados e avaliações por analista |
 
-<p align="center">
-  <img src="./public/readme/missoes-v2.svg" width="100%" alt="Missão principal: profissional de IA em dados, em andamento. Próximas certificações — trilha IA: AI-901 (Azure AI Fundamentals) e DP-800 (SQL AI Developer Associate); trilha dados: DP-900 e DP-300." />
-</p>
+## Formação e certificações
 
-<!-- ═══════════════════ FOOTER ═══════════════════ -->
-<p align="center">
-  <img src="./public/readme/footer.svg" width="100%" alt="Obrigado pela visita! Continue? Sim / Não" />
-</p>
+**Concluídas**
+
+- SQL Server, módulos [I](https://www.impacta.com.br/certificado/M0sxU1BhbW9FRlFOVHZvNWlCQnVrdz09), [II](https://www.impacta.com.br/certificado/Q2VSRDUwcTlFVlBET2c2MnVlZXBZUT09) e [III](https://www.impacta.com.br/certificado/ZG45SzNXK3BhZHorTHQrdS9UeTJ0Zz09), Impacta (Prof. Landry Duailibe)
+- [Programando com a Linguagem Python](https://www.impacta.com.br/certificado/V0p1Unh6QzNycWpZTEJkWXJxQ2xoQT09), Impacta
+- [Autoridade em SQL](https://www.devmedia.com.br/certificado/tecnologia/sql/alef-21), DevMedia
+- [IA generativa](https://cursos.alura.com.br/certificate/e1a2b810-d3db-4990-8800-eb8d0bf9825d), Alura
+
+**Próximas, pela Microsoft:** AI-901 e DP-800 na trilha de IA, DP-900 e DP-300 na trilha de dados.
