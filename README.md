@@ -67,7 +67,7 @@ Também em desenvolvimento: **Gerador de Prompts**, em Python com modelos locais
 | **Dados** | SQL Server, T-SQL, Azure SQL, SSMS, ETL, Pandas, Jupyter |
 | **IA** | APIs de LLM, agentes, tool use, RAG, Text-to-SQL, MCP, Ollama |
 | **Desenvolvimento** | Python, Flask, Git, GitHub, VS Code |
-| **Estudando** | C# / .NET |
+| **Estudando** | MySQL, C# / .NET |
 
 ## Repositórios de estudo
 
@@ -85,5 +85,7 @@ Também em desenvolvimento: **Gerador de Prompts**, em Python com modelos locais
 - [Programando com a Linguagem Python](https://www.impacta.com.br/certificado/V0p1Unh6QzNycWpZTEJkWXJxQ2xoQT09), Impacta
 - [Autoridade em SQL](https://www.devmedia.com.br/certificado/tecnologia/sql/alef-21), DevMedia
 - [IA generativa](https://cursos.alura.com.br/certificate/e1a2b810-d3db-4990-8800-eb8d0bf9825d), Alura
+
+**Em andamento:** trilhas de IA e de MySQL, na Alura.
 
 **Próximas, pela Microsoft:** AI-901 e DP-800 na trilha de IA, DP-900 e DP-300 na trilha de dados.
