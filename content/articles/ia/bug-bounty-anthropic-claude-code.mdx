@@ -1,0 +1,36 @@
+---
+title: "Bug bounty da Anthropic: a diferença entre falha de segurança e jailbreak"
+description: "No HackerOne, a Anthropic recompensa falha de infra e código com evidência e validação humana. Model safety é canal separado, sem recompensa monetária."
+date: "2026-12-22"
+category: "IA"
+tags:
+  - IA
+  - Segurança
+  - Agentes
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+A primeira leitura errada do programa de bug bounty da Anthropic no HackerOne é achar que jailbreak paga. Não é esse o programa: ele é focado em vulnerabilidades de infraestrutura e código. Conteúdo e resposta do modelo — jailbreak, conteúdo nocivo, alucinação — estão fora de escopo ali e vão pro Model Safety Disclosure Program, que é um programa público de divulgação de falhas do modelo, sem recompensa monetária. São duas políticas separadas; não dá pra resumir como "jailbreak nunca paga" em absoluto, porque iniciativas privadas de pesquisa são outra coisa.
+
+## Evidência e validação humana
+
+O [código de conduta do HackerOne](https://www.hackerone.com/policies/code-of-conduct) exige evidência de impacto real e validação humana. Relatos especulativos, sem demonstração reproduzível ou sem impacto comprovado podem ser encerrados como Not Applicable, independentemente da ferramenta usada. Usar IA como apoio não é, por si só, motivo para rejeição.
+
+Pela política vigente do programa, é uma vulnerabilidade por report, duplicado só recompensa o primeiro reproduzível, e disclosure é coordenada: nada de divulgar sem confirmação escrita.
+
+## Onde o risco real mora: o modal de permissão
+
+Pra quem usa Claude Code no dia a dia, o ponto central da política é outro: segundo a política vigente do programa, a Anthropic está num projeto de remediação dos bypasses do modal de permissão para execução de comandos. Na mesma política, reports sobre isso ainda são bem-vindos, mas tendem a fechar como duplicados se o projeto já os cobre — regra desse programa, não generalizável pra outros.
+
+Permitir edições no modo auto-accept-edits tem riscos previstos nesse modo, segundo a política do programa. Uma falha que exceda a autorização concedida deve ser avaliada separadamente, conforme as regras vigentes. A lição prática é conceder apenas as permissões necessárias, manter os ambientes de trabalho isolados e revisar as alterações antes de executar código.
+
+Não publico valores de recompensa por severidade: a tabela não veio no texto da política que li, e número sem conferir na fonte não entra.
+
+## Fontes
+
+- HackerOne, política do programa Anthropic: https://hackerone.com/anthropic?type=team
+- HackerOne, Model Safety Disclosure: https://hackerone.com/anthropic-model-safety?type=team
+- Anthropic, divulgação responsável: https://www.anthropic.com/responsible-disclosure-policy
+- HackerOne, código de conduta: https://www.hackerone.com/policies/code-of-conduct
