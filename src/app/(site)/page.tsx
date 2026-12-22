@@ -83,7 +83,7 @@ export default function Home() {
           <span className="grad-text">investigados a fundo.</span>
         </h1>
         <p className="cl-rise d2">
-          Artigos e anotações de quem resolve problemas de SQL Server, Azure, Python e IA no
+          Artigos e anotações de quem resolve problemas de SQL, Azure, Python e IA no
           dia a dia, e os estudos de AWS e MySQL que estão começando.
         </p>
       </section>
