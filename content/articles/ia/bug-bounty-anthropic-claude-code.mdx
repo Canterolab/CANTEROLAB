@@ -1,28 +1,28 @@
 ---
 title: "Bug bounty da Anthropic: a diferença entre falha de segurança e jailbreak"
-description: "No HackerOne, a Anthropic paga por falha de infra e código com PoC validado. Jailbreak é outro programa, sem recompensa monetária. Report de IA sem validação fecha na hora."
+description: "No HackerOne, a Anthropic recompensa falha de infra e código com evidência e validação humana. Model safety é canal separado, sem recompensa monetária."
 date: "2026-12-22"
 category: "IA"
 tags:
   - IA
   - Segurança
   - Agentes
-published: false
+published: true
 featured: false
 readingTime: "4 min"
 ---
 
 A primeira leitura errada do programa de bug bounty da Anthropic no HackerOne é achar que jailbreak paga. Não é esse o programa: ele é focado em vulnerabilidades de infraestrutura e código. Conteúdo e resposta do modelo — jailbreak, conteúdo nocivo, alucinação — estão fora de escopo ali e vão pro Model Safety Disclosure Program, que é um programa público de divulgação de falhas do modelo, sem recompensa monetária. São duas políticas separadas; não dá pra resumir como "jailbreak nunca paga" em absoluto, porque iniciativas privadas de pesquisa são outra coisa.
 
-## O que fecha na hora
+## Evidência e validação humana
 
-Report precisa de passos reproduzíveis e PoC funcionando. Report falso-positivo ou teórico, de scanner ou escrito por IA, é fechado como "Not Applicable" a critério da Anthropic. Isso não proíbe usar IA pra ajudar no report — o código de conduta do HackerOne exige validação humana; o que fecha é a falta de prova.
+Report precisa de passos reproduzíveis e PoC funcionando. Report falso-positivo ou teórico, de scanner ou escrito por IA, é fechado como "Not Applicable" a critério da Anthropic. Isso não proíbe usar IA pra ajudar no report — o [código de conduta do HackerOne](https://www.hackerone.com/policies/code-of-conduct) exige validação humana; o que fecha é a falta de prova.
 
-Contas de teste usam e-mail `@wearehackerone.com` e header `X-HackerOne-Handle`. Uma vulnerabilidade por report, duplicado só paga o primeiro reproduzível, e disclosure é coordenada: nada de divulgar sem confirmação escrita.
+Pela política vigente do programa, é uma vulnerabilidade por report, duplicado só recompensa o primeiro reproduzível, e disclosure é coordenada: nada de divulgar sem confirmação escrita.
 
 ## Onde o risco real mora: o modal de permissão
 
-Pra quem usa Claude Code no dia a dia, o ponto central da política é outro: a Anthropic diz estar num projeto de remediação dos bypasses do modal de permissão para execução de comandos. Reports sobre isso ainda são bem-vindos, mas tendem a fechar como duplicados se o projeto já os cobre.
+Pra quem usa Claude Code no dia a dia, o ponto central da política é outro: segundo a política vigente do programa, a Anthropic está num projeto de remediação dos bypasses do modal de permissão para execução de comandos. Na mesma política, reports sobre isso ainda são bem-vindos, mas tendem a fechar como duplicados se o projeto já os cobre — regra desse programa, não generalizável pra outros.
 
 E o comportamento esperado não é vulnerabilidade: no modo auto-accept-edits, o Claude Code pode modificar todos os arquivos do diretório atual; se outro software executar esses arquivos, a responsabilidade é de quem ligou o modo. A lição prática pra quem roda agente em repo de trabalho é essa: permissão de execução é a superfície de risco, não o prompt esperto.
 
@@ -33,3 +33,4 @@ Não publico valores de recompensa por severidade: a tabela não veio no texto d
 - HackerOne, política do programa Anthropic: https://hackerone.com/anthropic?type=team
 - HackerOne, Model Safety Disclosure: https://hackerone.com/anthropic-model-safety?type=team
 - Anthropic, divulgação responsável: https://www.anthropic.com/responsible-disclosure-policy
+- HackerOne, código de conduta: https://www.hackerone.com/policies/code-of-conduct
