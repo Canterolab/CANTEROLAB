@@ -11,7 +11,7 @@ export const siteConfig = {
   author: "Alef Cantero",
   title: "CanteroLab — Banco de dados, cloud e código, investigados a fundo",
   description:
-    "Um laboratório pessoal sobre SQL Server, banco de dados, Python, IA, automação e tudo o que aparece pelo caminho.",
+    "Um laboratório pessoal sobre SQL (SQL Server e MySQL), banco de dados, Python, IA, automação e tudo o que aparece pelo caminho.",
   url: siteUrl,
   locale: "pt_BR",
   nav: [

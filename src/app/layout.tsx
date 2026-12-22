@@ -17,7 +17,9 @@ export const metadata: Metadata = {
   authors: [{ name: siteConfig.author }],
   creator: siteConfig.author,
   keywords: [
+    "SQL",
     "SQL Server",
+    "MySQL",
     "banco de dados",
     "Python",
     "IA",
