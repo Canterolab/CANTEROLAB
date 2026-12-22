@@ -24,7 +24,7 @@ export const siteConfig = {
     { label: "Sobre", href: "/sobre" },
   ],
   links: {
-    github: process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/DBCantero",
+    github: process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/Canterolab",
     linkedin:
       process.env.NEXT_PUBLIC_LINKEDIN_URL ||
       "https://www.linkedin.com/in/alef-cantero-5b9916158",
