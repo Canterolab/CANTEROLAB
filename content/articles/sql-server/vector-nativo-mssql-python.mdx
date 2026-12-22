@@ -1,0 +1,50 @@
+---
+title: "Embeddings sem JSON: o suporte nativo a VECTOR no mssql-python"
+description: "O mssql-python lê e escreve VECTOR em binário, sem JSON: float32 desde a 1.19, float16 na 1.20 com opt-in. No SQL Server 2025, float16 e índice vetorial seguem em preview."
+date: "2026-12-22"
+category: "SQL Server"
+tags:
+  - SQL Server
+  - Python
+  - IA
+published: false
+featured: false
+readingTime: "4 min"
+---
+
+Quem guarda embedding no Azure SQL Database ou no SQL Server 2025 e acessa via Python conhecia o caminho: o vetor ia e voltava como string JSON. O driver oficial, `mssql-python`, agora lê e escreve o tipo `vector` no formato binário do fio.
+
+Não é tudo novidade da mesma versão. O suporte nativo a `float32` já existia na 1.19.0 (27/11); a 1.20.0 (18/12) amplia para `float16` com `VectorTypeSupport="v2"`. O anúncio de GA do suporte saiu no Azure Updates em 21/12 — pacote e GA são datas diferentes.
+
+## Opt-in, desligado por padrão
+
+O suporte é opt-in: aplicação existente não muda de comportamento ao atualizar o driver. `"v1"` cobre `float32`; `"v2"` cobre `float32` e `float16`.
+
+```python
+from mssql_python import Vector, connect
+
+conn = connect(connection_string, VectorTypeSupport="v2")
+
+with conn.cursor() as cursor:
+    v = Vector([0.1, 0.2, 0.3], base_type="float32")
+    cursor.execute("INSERT INTO dbo.documents (embedding) VALUES (?)", v)
+    cursor.execute("SELECT embedding FROM dbo.documents")
+    embedding = cursor.fetchone()[0]   # Vector
+    values = list(embedding)
+```
+
+Exemplo com vetores fictícios, no formato do post oficial — não rodei esse teste aqui, e não prometo ganho de latência: o que muda é o formato (binário em vez de JSON) e o tipo que volta pro código. `Vector` expõe `base_type` e `dimensions`, comporta-se como sequência Python, SQL NULL volta como `None`, e NaN, infinito e valores fora da faixa do tipo base são rejeitados antes do envio. Funciona com `executemany`, parâmetros de saída, bulk copy e APIs Arrow.
+
+Antes de ligar, audite o código que hoje lê a coluna como texto: ele passa a receber `Vector`, não string.
+
+## GA do driver não é GA de tudo no servidor
+
+No SQL Server 2025, `float16` segue atrás de `PREVIEW_FEATURES = ON`, e índice vetorial e `VECTOR_SEARCH` seguem em preview. E a armadilha que a própria Microsoft aponta: `ORDER BY VECTOR_DISTANCE(...)` é busca exata, calcula distância pra toda linha e nunca usa o índice vetorial.
+
+O post oficial nomeia Azure SQL Database e SQL Server 2025 — não estendo pra Managed Instance ou Fabric sem fonte que nomeie o driver nessas plataformas.
+
+## Fontes
+
+- SQL Server Blog, 18/12/2026: https://techcommunity.microsoft.com/blog/sqlserver/mssql-python-1-19-and-1-20-native-vectors-table-valued-parameters-retries-and-ca/4583441
+- Microsoft Learn, mapeamento de tipos do driver: https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/data-type-mappings?view=sql-server-ver17
+- Microsoft Learn, VECTOR_DISTANCE: https://learn.microsoft.com/en-us/sql/t-sql/functions/vector-distance-transact-sql?view=sql-server-ver17
