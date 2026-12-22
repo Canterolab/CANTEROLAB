@@ -67,14 +67,13 @@ Também em desenvolvimento: **Gerador de Prompts**, em Python com modelos locais
 | **Dados** | SQL Server, T-SQL, Azure SQL, SSMS, ETL, Pandas, Jupyter |
 | **IA** | APIs de LLM, agentes, tool use, RAG, Text-to-SQL, MCP, Ollama |
 | **Desenvolvimento** | Python, Flask, Git, GitHub, VS Code |
-| **Estudando** | MySQL, C# / .NET |
+| **Estudando agora** | IA e dados, com MySQL |
 
 ## Repositórios de estudo
 
 | Repositório | Conteúdo |
 | :--- | :--- |
 | [sqlserver-estudos](https://github.com/Canterolab/sqlserver-estudos) | T-SQL, de JOINs e CTEs a índices, desafios de ERP e o plano de estudos da DP-800 |
-| [csharp-estudos](https://github.com/Canterolab/csharp-estudos) | C#, dos fundamentos à integração com SQL Server |
 | [Scripts-SQLSERVER](https://github.com/Canterolab/Scripts-SQLSERVER) | Procedures de indicadores de suporte: chamados fechados e avaliações por analista |
 
 ## Formação e certificações
