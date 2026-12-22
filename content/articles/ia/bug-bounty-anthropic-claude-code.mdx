@@ -16,7 +16,7 @@ A primeira leitura errada do programa de bug bounty da Anthropic no HackerOne é
 
 ## Evidência e validação humana
 
-Report precisa de passos reproduzíveis e PoC funcionando. Report falso-positivo ou teórico, de scanner ou escrito por IA, é fechado como "Not Applicable" a critério da Anthropic. Isso não proíbe usar IA pra ajudar no report — o [código de conduta do HackerOne](https://www.hackerone.com/policies/code-of-conduct) exige validação humana; o que fecha é a falta de prova.
+O [código de conduta do HackerOne](https://www.hackerone.com/policies/code-of-conduct) exige evidência de impacto real e validação humana. Relatos especulativos, sem demonstração reproduzível ou sem impacto comprovado podem ser encerrados como Not Applicable, independentemente da ferramenta usada. Usar IA como apoio não é, por si só, motivo para rejeição.
 
 Pela política vigente do programa, é uma vulnerabilidade por report, duplicado só recompensa o primeiro reproduzível, e disclosure é coordenada: nada de divulgar sem confirmação escrita.
 
@@ -24,7 +24,7 @@ Pela política vigente do programa, é uma vulnerabilidade por report, duplicado
 
 Pra quem usa Claude Code no dia a dia, o ponto central da política é outro: segundo a política vigente do programa, a Anthropic está num projeto de remediação dos bypasses do modal de permissão para execução de comandos. Na mesma política, reports sobre isso ainda são bem-vindos, mas tendem a fechar como duplicados se o projeto já os cobre — regra desse programa, não generalizável pra outros.
 
-E o comportamento esperado não é vulnerabilidade: no modo auto-accept-edits, o Claude Code pode modificar todos os arquivos do diretório atual; se outro software executar esses arquivos, a responsabilidade é de quem ligou o modo. A lição prática pra quem roda agente em repo de trabalho é essa: permissão de execução é a superfície de risco, não o prompt esperto.
+Permitir edições no modo auto-accept-edits tem riscos previstos nesse modo, segundo a política do programa. Uma falha que exceda a autorização concedida deve ser avaliada separadamente, conforme as regras vigentes. A lição prática é conceder apenas as permissões necessárias, manter os ambientes de trabalho isolados e revisar as alterações antes de executar código.
 
 Não publico valores de recompensa por severidade: a tabela não veio no texto da política que li, e número sem conferir na fonte não entra.
 
