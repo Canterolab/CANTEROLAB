@@ -91,6 +91,33 @@ export const projects: Project[] = [
     stack: ["Python", "SQL Server", "IA"],
     image: "argos-security",
   },
+  {
+    slug: "canterolab-office",
+    title: "CanteroLab Office",
+    kind: "Agentes de IA",
+    description: "Escritório virtual local com dois agentes de IA, Python, SQLite e Slack, com missões identificadas e validação humana.",
+    steps: [
+      { label: "Problema", text: "Copiar conversas entre assistentes e perder o registro das missões." },
+      { label: "Abordagem", text: "Interface local HD-2D, fila em SQLite e transporte pelo Slack, com resposta na thread e ID." },
+    ],
+    status: "em-andamento",
+    stack: ["Python", "SQLite", "Slack", "IA"],
+    image: "canterolab-office",
+    href: "/artigos/ia/escritorio-virtual-dois-agentes",
+  },
+  {
+    slug: "orbita-51",
+    title: "Órbita 51",
+    kind: "Estudo SQL, Python e IA",
+    description: "Projeto de estudo com PostgreSQL, Python e IA usando dados astronômicos reais.",
+    steps: [
+      { label: "Problema", text: "Praticar SQL, Python e IA num domínio real, fora do ERP." },
+      { label: "Abordagem", text: "Modelagem PostgreSQL, ETL Python e Text-to-SQL com dados astronômicos." },
+    ],
+    status: "em-andamento",
+    stack: ["PostgreSQL", "Python", "IA"],
+    image: "orbita-51",
+  },
 ];
 
 export const projectStatusLabels: Record<ProjectStatus, string> = {
