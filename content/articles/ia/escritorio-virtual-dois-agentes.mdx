@@ -9,7 +9,7 @@ tags:
   - Python
   - Slack
 featured: false
-readingTime: "10 min"
+readingTime: "12 min"
 ---
 **Da ideia de colocar dois assistentes no mesmo escritório a uma aplicação local com mensagens reais, histórico e validação humana.**
 
@@ -42,17 +42,74 @@ Edgar atua em dados, arquitetura e validação; Zork em pesquisa e desenvolvimen
 
 No nosso protótipo, o servidor usa a biblioteca padrão do Python (http.server, sqlite3, json), e a ponte usa o SDK do Slack. Não precisamos de um servidor web exposto à internet, banco remoto, React ou uma API de modelo dentro do Office. Isso não significa que os serviços externos sejam gratuitos.
 
-## Como a mensagem vai e volta
+## Como a mensagem vai e volta — o fluxo, sem mistério
 
-1. Digito uma mensagem começando por @Edgar ou @Zork. A interface identifica um destinatário explícito.
-2. O JavaScript faz um POST para o servidor Python. O servidor valida a entrada, gera um ID (por exemplo EDZ-DEMO-001) e registra a missão e a fila no SQLite.
-3. A ponte local envia a mensagem ao canal privado do Slack. Quando Slack confirma o envio, o Office guarda o timestamp da mensagem de origem.
-4. Edgar pode receber uma tarefa por evento onde a integração suportar isso. Zork consulta o canal conforme a rotina configurada na plataforma dele. A integração de um não é automaticamente igual à do outro.
-5. O agente deve responder dentro da thread correta e devolver o ID da missão.
-6. A ponte verifica equipe, canal, identidade do remetente/app, ID e thread. Se corresponder à tarefa enviada, registra a resposta uma única vez. A resposta não equivale a uma aprovação de publicação.
-7. A interface consulta o estado e as conversas locais. A resposta aparece no chat e o texto é dividido em balões quando não cabe inteiro.
+Pensa no Office como a **recepção de um escritório**, no Slack como o **correio interno** e em cada agente como um colega que trabalha em outro prédio. A recepção não faz o trabalho do colega: ela anota o pedido, entrega com um número de protocolo, espera a resposta chegar na conversa certa e só então mostra o resultado para você.
 
-No protótipo, usamos os endpoints locais /api/chat (criação de mensagem), /api/state (estado), /api/conversations (histórico) e /api/metrics (telemetria). A API fica vinculada a 127.0.0.1. A fila distingue mensagens na espera, em envio, enviadas e respondidas; uma entrega incerta não é reenviada automaticamente, pois poderia duplicar o trabalho.
+É exatamente isso que o diagrama acima mostra, da esquerda para a direita. Vamos seguir uma missão de verdade, passo a passo:
+
+> **Exemplo:** você digita `@Zork confira se as capas novas subiram no portal`.
+
+### Passo 1 — Você escolhe quem recebe (a interface)
+
+Na tela do Office (HTML, CSS e JavaScript), você começa a mensagem com `@Edgar` ou `@Zork` — ou digita `@` e escolhe na lista. Isso não é enfeite: é assim que o sistema sabe **para quem** a missão vai, sem adivinhar pelo texto. Se ninguém for marcado, a missão não nasce.
+
+### Passo 2 — A recepção anota o protocolo (Python + SQLite)
+
+Ao enviar, a tela faz um `POST` para o servidor Python que roda no seu computador. Ele valida a mensagem, gera um **ID único da missão** (no artigo usamos um exemplo fictício, `EDZ-DEMO-001`) e grava tudo no banco SQLite local: quem pediu, para quem vai, o texto, o horário e o status inicial, `queued` (na fila).
+
+Por que gravar antes de enviar? Porque, se algo cair no meio do caminho, o pedido não some — ele fica registrado e pode ser retomado depois, sem você precisar digitar de novo.
+
+### Passo 3 — O correio entrega (a ponte com o Slack)
+
+Uma peça separada, a **ponte** (bridge), pega a missão da fila e publica no canal privado do Slack usando o SDK oficial. A mensagem já vai formatada com o ID e a instrução: *"responda nesta thread usando este ID"*.
+
+Quando o Slack confirma a entrega, a ponte guarda o `timestamp` da mensagem. Esse timestamp é o endereço da conversa: é ele que identifica a **thread** onde a resposta tem que voltar. O status vira `sent` (enviada).
+
+### Passo 4 — O agente percebe a missão (cada um do seu jeito)
+
+Aqui mora a diferença que mais confunde: **postar no Slack não acorda o agente automaticamente.** Cada agente percebe a missão conforme a integração da plataforma dele:
+
+- **Edgar** pode ser avisado por evento, quando a integração dele está conectada ao canal;
+- **Zork** consulta o canal em intervalos programados (no nosso caso, a cada 10 minutos, só das 08h às 18h).
+
+Ou seja: a mesma mensagem pode ser vista na hora por um e só na próxima checagem pelo outro. Isso é normal — e é por isso que o ID e a thread importam: a missão espera, registrada, até ser lida.
+
+### Passo 5 — O agente trabalha e responde na thread certa
+
+O agente lê a missão, faz o trabalho na plataforma dele (pesquisar, revisar, programar) e responde **dentro da thread daquela mensagem**, devolvendo o ID junto com o resultado. Responder fora da thread, ou sem o ID, é como entregar um relatório sem número de protocolo: a recepção não tem como ligar a resposta ao pedido.
+
+### Passo 6 — A recepção confere antes de aceitar (validação)
+
+Antes de registrar qualquer resposta, a ponte confere quatro coisas: o **canal** é o dedicado, o **remetente** é quem deveria responder, a **thread** é a da missão e o **ID** bate com o que foi enviado. Se tudo confere, a resposta é gravada **uma única vez** e o status vira `answered` (respondida). Se a mesma resposta chegar de novo, ela é ignorada — nada duplica.
+
+Importante: resposta registrada **não é aprovação**. Se a missão era "prepare um artigo", a resposta entrega o rascunho; publicar continua dependendo do seu OK explícito.
+
+### Passo 7 — Você vê o resultado no escritório (a tela)
+
+A interface consulta o servidor local de tempos em tempos e mostra o estado atualizado: o balão de conversa aparece sobre o personagem, e textos longos são quebrados em partes numeradas (1/5, 2/5…) para caber na tela — o texto completo continua guardado no histórico.
+
+### O caminho inteiro, resumido
+
+```text
+Você (@Zork)  →  Office anota ID + fila (SQLite)
+              →  Ponte publica no Slack (thread nasce)
+              →  Agente lê, trabalha e responde na thread com o ID
+              →  Ponte confere canal/remetente/thread/ID e registra 1x
+              →  Tela mostra a resposta; você decide o próximo passo
+```
+
+### E quando algo dá errado?
+
+| Situação | O que acontece |
+|---|---|
+| Ponte ou computador desligado | A missão fica na fila (`queued`); nada é dado como entregue |
+| Envio sem confirmação do Slack | Status `uncertain`; não reenviamos no escuro, para não duplicar a missão |
+| Agente fora do horário | A missão espera registrada e é retomada na próxima janela |
+| Resposta duplicada ou fora da thread | É ignorada na validação; o histórico não duplica |
+| Pedido de publicar/produção | Só anda com OK explícito do humano, fora da resposta do agente |
+
+Nos bastidores, a tela conversa com o servidor local por quatro rotas simples — `/api/chat` (criar missão), `/api/state` (estado do escritório), `/api/conversations` (histórico) e `/api/metrics` (medições do processo) — sempre em `127.0.0.1`, ou seja, só dentro do seu computador.
 
 ## O que aprendemos testando
 
