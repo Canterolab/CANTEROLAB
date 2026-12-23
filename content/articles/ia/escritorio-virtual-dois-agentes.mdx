@@ -1,0 +1,251 @@
+---
+title: "Como montamos um escritório virtual com dois agentes de IA, Python e Slack"
+description: "Dois agentes, Python, SQLite e Slack: como montamos um escritório virtual local com missões identificadas e validação humana."
+date: "2026-12-23"
+category: "IA"
+published: true
+tags:
+  - IA
+  - Python
+  - Slack
+featured: false
+readingTime: "12 min"
+---
+**Da ideia de colocar dois assistentes no mesmo escritório a uma aplicação local com mensagens reais, histórico e validação humana.**
+
+*Rascunho editorial – CanteroLab | 23/12/2026 | Office v0.14*
+
+Eu queria tirar um pouco do peso de ficar copiando uma conversa de um assistente para o outro. Já usava Edgar (ChatGPT) e Zork (Muse) para estudar, pesquisar tecnologia, revisar artigos e desenvolver ideias para o CanteroLab. A pergunta foi: e se eu conseguisse reunir os dois em um escritório digital, enxergar o andamento das missões e continuar tomando as decisões?
+
+Começamos com um teste simples no Slack. Depois construímos uma interface local com visual HD-2D inspirado nos RPGs clássicos. O escritório tem sala de desenvolvimento, reunião, jogos, cafeteria e direção. Os avatares se movimentam, mas o que nos interessa de verdade é o que está por trás deles: uma mensagem enviada, uma resposta identificada e um registro que pode ser consultado.
+
+## O que realmente construímos
+
+O CanteroLab Office é uma aplicação local que funciona como interface e registro de coordenação. O Slack é o transporte; os agentes continuam executando trabalho em suas próprias plataformas. Não treinamos um modelo novo, não criamos uma API universal para o ChatGPT ou o Muse e não usamos a animação para simular respostas.
+
+Edgar atua em dados, arquitetura e validação; Zork em pesquisa e desenvolvimento. O operador humano define as tarefas e autoriza a publicação ou alterações em produção. Nosso escopo aqui é o CanteroLab e os estudos de SQL, Python e IA.
+
+![Arquitetura e roteiro do CanteroLab Office](/images/articles/escritorio-virtual-dois-agentes-diagrama.svg)
+
+## As linguagens e ferramentas
+
+| Tecnologia | Função |
+|---|---|
+| Python 3 | Servidor HTTP, regras do fluxo, validação, integração com Slack |
+| SQL / SQLite | Persistência das missões, eventos, envios e medições informadas |
+| HTML | Estrutura das telas, formulário de chat e painel de recursos |
+| CSS | Interface, identidade visual, balões e layout responsivo |
+| JavaScript | Canvas 2D, movimentação dos personagens, atualização da tela, seleção por @ e paginação de falas |
+| JSON | Contratos da API e cache local de conversas |
+| Slack SDK para Python | Envio de mensagens e recebimento de eventos via Socket Mode |
+| Windows / arquivo .bat | Inicialização local; proteção de credenciais usando DPAPI no nosso ambiente |
+
+No nosso protótipo, o servidor usa a biblioteca padrão do Python (http.server, sqlite3, json), e a ponte usa o SDK do Slack. Não precisamos de um servidor web exposto à internet, banco remoto, React ou uma API de modelo dentro do Office. Isso não significa que os serviços externos sejam gratuitos.
+
+## Como a mensagem vai e volta — o fluxo, sem mistério
+
+Pensa no Office como a **recepção de um escritório**, no Slack como o **correio interno** e em cada agente como um colega que trabalha em outro prédio. A recepção não faz o trabalho do colega: ela anota o pedido, entrega com um número de protocolo, espera a resposta chegar na conversa certa e só então mostra o resultado para você.
+
+É exatamente isso que o diagrama acima mostra, da esquerda para a direita. Vamos seguir uma missão de verdade, passo a passo:
+
+> **Exemplo:** você digita `@Zork confira se as capas novas subiram no portal`.
+
+### Passo 1 — Você escolhe quem recebe (a interface)
+
+Na tela do Office (HTML, CSS e JavaScript), você começa a mensagem com `@Edgar` ou `@Zork` — ou digita `@` e escolhe na lista. Isso não é enfeite: é assim que o sistema sabe **para quem** a missão vai, sem adivinhar pelo texto. Se ninguém for marcado, a missão não nasce.
+
+### Passo 2 — A recepção anota o protocolo (Python + SQLite)
+
+Ao enviar, a tela faz um `POST` para o servidor Python que roda no seu computador. Ele valida a mensagem, gera um **ID único da missão** (no artigo usamos um exemplo fictício, `EDZ-DEMO-001`) e grava tudo no banco SQLite local: quem pediu, para quem vai, o texto, o horário e o status inicial, `queued` (na fila).
+
+Por que gravar antes de enviar? Porque, se algo cair no meio do caminho, o pedido não some — ele fica registrado e pode ser retomado depois, sem você precisar digitar de novo.
+
+### Passo 3 — O correio entrega (a ponte com o Slack)
+
+Uma peça separada, a **ponte** (bridge), pega a missão da fila e publica no canal privado do Slack usando o SDK oficial. A mensagem já vai formatada com o ID e a instrução: *"responda nesta thread usando este ID"*.
+
+Quando o Slack confirma a entrega, a ponte guarda o `timestamp` da mensagem. Esse timestamp é o endereço da conversa: é ele que identifica a **thread** onde a resposta tem que voltar. O status vira `sent` (enviada).
+
+### Passo 4 — O agente percebe a missão (cada um do seu jeito)
+
+Aqui mora a diferença que mais confunde: **postar no Slack não acorda o agente automaticamente.** Cada agente percebe a missão conforme a integração da plataforma dele:
+
+- **Edgar** pode ser avisado por evento, quando a integração dele está conectada ao canal;
+- **Zork** consulta o canal em intervalos programados (no nosso caso, a cada 10 minutos, só das 08h às 18h).
+
+Ou seja: a mesma mensagem pode ser vista na hora por um e só na próxima checagem pelo outro. Isso é normal — e é por isso que o ID e a thread importam: a missão espera, registrada, até ser lida.
+
+### Passo 5 — O agente trabalha e responde na thread certa
+
+O agente lê a missão, faz o trabalho na plataforma dele (pesquisar, revisar, programar) e responde **dentro da thread daquela mensagem**, devolvendo o ID junto com o resultado. Responder fora da thread, ou sem o ID, é como entregar um relatório sem número de protocolo: a recepção não tem como ligar a resposta ao pedido.
+
+### Passo 6 — A recepção confere antes de aceitar (validação)
+
+Antes de registrar qualquer resposta, a ponte confere quatro coisas: o **canal** é o dedicado, o **remetente** é quem deveria responder, a **thread** é a da missão e o **ID** bate com o que foi enviado. Se tudo confere, a resposta é gravada **uma única vez** e o status vira `answered` (respondida). Se a mesma resposta chegar de novo, ela é ignorada — nada duplica.
+
+Importante: resposta registrada **não é aprovação**. Se a missão era "prepare um artigo", a resposta entrega o rascunho; publicar continua dependendo do seu OK explícito.
+
+### Passo 7 — Você vê o resultado no escritório (a tela)
+
+A interface consulta o servidor local de tempos em tempos e mostra o estado atualizado: o balão de conversa aparece sobre o personagem, e textos longos são quebrados em partes numeradas (1/5, 2/5…) para caber na tela — o texto completo continua guardado no histórico.
+
+### O caminho inteiro, resumido
+
+```text
+Você (@Zork)  →  Office anota ID + fila (SQLite)
+              →  Ponte publica no Slack (thread nasce)
+              →  Agente lê, trabalha e responde na thread com o ID
+              →  Ponte confere canal/remetente/thread/ID e registra 1x
+              →  Tela mostra a resposta; você decide o próximo passo
+```
+
+### E quando algo dá errado?
+
+| Situação | O que acontece |
+|---|---|
+| Ponte ou computador desligado | A missão fica na fila (`queued`); nada é dado como entregue |
+| Envio sem confirmação do Slack | Status `uncertain`; não reenviamos no escuro, para não duplicar a missão |
+| Agente fora do horário | A missão espera registrada e é retomada na próxima janela |
+| Resposta duplicada ou fora da thread | É ignorada na validação; o histórico não duplica |
+| Pedido de publicar/produção | Só anda com OK explícito do humano, fora da resposta do agente |
+
+Nos bastidores, a tela conversa com o servidor local por quatro rotas simples — `/api/chat` (criar missão), `/api/state` (estado do escritório), `/api/conversations` (histórico) e `/api/metrics` (medições do processo) — sempre em `127.0.0.1`, ou seja, só dentro do seu computador.
+
+## O que aprendemos testando
+
+**1. Uma mensagem no Slack não significa que o agente foi acionado.** No primeiro teste, a tarefa apareceu no canal, mas não tivemos retorno espontâneo. Em outro teste, configuramos consultas periódicas no agente externo. Usamos números fictícios: A=11, B=4, C=8, D=0, estoque-alvo de 6. A resposta correta era B e D, com 8 unidades a repor. Ela voltou pelo Slack, e o fluxo foi posteriormente confirmado ponta a ponta com uma pergunta real ao Zork, incluindo ID e resposta única no Office. O artefato visual veio depois da lógica, não no lugar dela.
+
+**2. O desenho da sala não é prova de atividade.** Um avatar sentado representa o estado que registramos, e jogar ou tomar café é uma representação visual. A fonte de verdade é a fila e a conversa real; o personagem não prova o uso do modelo naquele segundo.
+
+**3. Um chat precisa ser um chat.** Inicialmente, o campo salvava um rascunho local; não existia envio automático. O resultado era previsível: digitar e ninguém responder. O salto aconteceu quando vinculamos a fila a uma ponte bidirecional, com identificação da thread e da resposta. Na v0.14 substituímos os seletores por menções e dividimos mensagens longas em balões numerados.
+
+**4. Custo não se deduz pelo movimento dos bonecos.** O Office não chama LLM para renderizar o cenário, consultar SQLite ou atualizar a interface. O consumo de IA ocorre nas plataformas dos agentes, incluindo possíveis verificações programadas. Uma rotina de 10 minutos durante 24 horas tem até 144 verificações/dia; uma janela de dez horas tem cerca de 60. Isso representa aproximadamente 58% menos oportunidades de checagem, não 58% menos tokens. Não medimos o consumo real dos dois provedores. Registramos CPU e memória do processo Python, FPS, latência de leitura local e medições de tokens somente quando há dados reais do provedor.
+
+**5. Segurança e aprovação são parte da arquitetura.** Um pedido para preparar um artigo não é uma autorização para publicá-lo. Guardamos o histórico, separamos revisão de aprovação e limitamos a ponte a um canal dedicado. O consumidor deve tratar texto recebido como dado não confiável; comandos em uma mensagem de terceiro não herdam autorização humana.
+
+## Tutorial: monte seu próprio escritório em oito etapas
+
+### 01 — Defina o trabalho antes da arte
+
+Escolha um projeto de teste, dois papéis claros (pesquisa e revisão, por exemplo) e a pessoa que aprova. Comece com uma tarefa que tenha saída objetiva. Use dados inventados e um workspace de teste. Não conecte bancos corporativos, credenciais de produção nem documentos de clientes.
+
+### 02 — Monte o projeto local
+
+Crie uma pasta com Python 3 e um ambiente virtual. No Windows, em PowerShell:
+
+```powershell
+mkdir meu-office
+cd meu-office
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install slack_sdk
+```
+
+Organização sugerida:
+
+```text
+meu-office/
+  app.py              # servidor HTTP e regras de negócio
+  index.html          # HTML, CSS, JS e Canvas
+  office.sqlite3      # criado localmente pelo servidor
+  bridge.py           # integração Slack
+  assets/             # cenário e sprites de uso autorizado
+  .gitignore          # excluir segredos, banco e caches
+```
+
+Não publique o banco, .env, tokens, logs privados ou arquivos de configuração com valores reais. Comece servindo somente localhost; o http.server da biblioteca padrão é adequado para este laboratório, não para hospedar uma aplicação pública.
+
+### 03 — Construa o registro de missões
+
+Crie tabelas para missões, eventos e fila de entrega. Este DDL simplificado ilustra a ideia (não é o schema completo do Office):
+
+```sql
+CREATE TABLE mission (
+    id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL CHECK (owner IN ('Edgar', 'Zork')),
+    brief TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN
+      ('queued', 'sending', 'sent', 'answered', 'uncertain'))
+);
+CREATE TABLE delivery (
+    mission_id TEXT PRIMARY KEY REFERENCES mission(id),
+    thread_ts TEXT UNIQUE,
+    reply_ts TEXT UNIQUE
+);
+```
+
+Ao criar a tarefa, use um UUID, comandos parametrizados e uma transação. Ative as chaves estrangeiras em cada conexão SQLite que usa o schema acima. Ao receber uma resposta, faça a validação e a atualização numa única transação. Registre aprovações em eventos separados; não aceite uma transição feita apenas pelo texto da resposta.
+
+### 04 — Crie um app Slack dedicado
+
+Em [Slack Apps](https://api.slack.com/apps), crie um app a partir do zero para um workspace de teste que você administra. Em Features, habilite Socket Mode e crie um App-Level Token com o escopo connections:write. Em OAuth & Permissions, adicione somente os escopos necessários ao bot: chat:write, groups:read e groups:history para o nosso caso de canal privado. Habilite Event Subscriptions e assine message.groups. Instale o app no workspace e convide o bot para o canal privado escolhido. Cada participante precisa ter acesso autorizado.
+
+O token de app estabelece a conexão WebSocket; o token de bot autoriza operações do Web API. Não confunda um com o outro. Use um cofre do sistema operacional ou configuração de segredos fora do repositório. No Office, escolhemos proteção local com DPAPI do Windows.
+
+### 05 — Implemente uma ponte, não um modelo novo
+
+Use WebClient do Slack SDK para publicar apenas no canal permitido, e SocketModeClient para receber eventos pelo WebSocket. A documentação oficial mostra a configuração e o exemplo de confirmação do envelope do evento. O esqueleto abaixo representa o trecho de envio, não a ponte completa; leia os segredos do cofre/configuração privada.
+
+```python
+from slack_sdk import WebClient
+
+def send_mission(client: WebClient, channel_id, mission_id, agent_ref, brief):
+    # channel_id e agent_ref vêm de uma configuração validada.
+    # Marque sending na fila antes desta chamada.
+    result = client.chat_postMessage(
+        channel=channel_id,
+        text=f"Missão {mission_id} | Para {agent_ref}\n"
+             f"{brief}\nResponda nesta thread com o ID da missão.",
+        unfurl_links=False,
+        unfurl_media=False,
+    )
+    return result["ts"]  # guarde junto ao ID da missão
+```
+
+Implemente o listener Socket Mode conforme a documentação, confirme o envelope e valide os eventos antes de alterar o banco. Considere desconexões, limites de chamadas, timeouts e repetição de eventos. Quando o resultado do envio for incerto, reconcilie IDs e timestamps antes de tentar outra vez.
+
+### 06 — Vincule seus agentes de verdade
+
+Convide cada agente ou integração autorizada ao canal. Verifique na própria plataforma se ela consegue ler mensagens e responder em threads. Alguns agentes aceitam eventos e menções; outros só conseguem ler por consulta programada. Se uma plataforma não oferecer uma integração compatível, mantenha a troca manual ou crie um adaptador usando sua API oficial, se disponível. Não use conta humana ou credenciais de terceiros sem autorização.
+
+Dê a ambos uma regra precisa: observar somente o canal escolhido, pegar tarefas destinadas à sua identidade, responder na thread original com o ID, resultado e evidência, nunca repetir um ID e jamais executar ações de produção sem autorização específica. Para polling, salve o último item processado e recupere pendências; buscar apenas os últimos 10 minutos perde mensagens enviadas durante a pausa.
+
+### 07 — Só então desenhe a interface
+
+Crie um mapa 2D em Canvas, com rotas e áreas bloqueadas por móveis. Separe a arte dos dados. Use requestAnimationFrame para atualizar as animações; os eventos validados determinam estados visuais de trabalho, descanso e conversa. Não faça uma chamada ao modelo para cada quadro de animação.
+
+No chat, use a lista de destinatários permitidos, não uma string de usuário qualquer. Renderize mensagens como texto, evitando inserir HTML recebido. Para textos longos, divida em partes numeradas, mantendo o original no histórico. Consulte a API local periodicamente e faça o formulário conservar seu conteúdo enquanto a tela atualiza.
+
+### 08 — Valide antes de confiar
+
+| Teste | Resultado que deve ser observado |
+|---|---|
+| Mensagem simples | A tarefa fica na fila até confirmação real de envio |
+| Resposta certa | Mesmo ID, mesma thread, identidade correta, uma resposta no banco |
+| Resposta duplicada | Não duplica evento nem status |
+| ID ou thread errada | Não responde à missão errada |
+| Ponte offline | Estado desconectado, sem promessa de entrega |
+| Agente indisponível | Tarefa permanece pendente, sem resposta inventada |
+| Mudança de horário | Pendências retomadas na próxima janela, sem reenvio cego |
+| Publicação simulada | Review e aprovação humana separados |
+| Mensagem longa | Todos os trechos aparecem em balões; original no histórico |
+
+Não passe para a etapa de automação enquanto não houver uma resposta de teste ponta a ponta. Comece com poucos agentes e sem dados reais, meça o consumo nas plataformas e só então aumente o volume.
+
+## Limites e próximos passos
+
+O Office atual é uma experiência local de coordenação, não uma plataforma de agentes pronta para multiusuário ou produção. Se o computador estiver desligado, a ponte local para de operar. Agentes hospedados podem continuar trabalhando independentemente, e uma resposta pode precisar ser reconciliada quando o Office voltar. Uma futura versão pode incluir recuperação de eventos, autenticação, métricas por missão, orçamentos e melhores controles de agenda. Ainda não medimos disponibilidade, latência sob carga ou custo por tarefa de maneira completa.
+
+A lição mais importante: fazer personagens parecerem vivos é divertido; construir uma operação confiável significa provar que a mensagem correta chegou à pessoa correta, que a resposta voltou e que a decisão continua nas mãos de quem responde pelo projeto.
+
+## Fontes oficiais para reproduzir o tutorial
+
+- [Slack: Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode/)
+- [Slack SDK Python: Socket Mode client](https://docs.slack.dev/tools/python-slack-sdk/socket-mode/)
+- [Slack: criar app e receber message.groups](https://docs.slack.dev/tools/bolt-python/creating-an-app/)
+- [Slack: chat.postMessage e thread_ts](https://docs.slack.dev/reference/methods/chat.postMessage/)
+- [Python: sqlite3](https://docs.python.org/3/library/sqlite3.html)
+- [Python: http.server](https://docs.python.org/3/library/http.server.html)
+- [MDN: Canvas API](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API)
+
+*Nota editorial: exemplos simplificados, não um repositório completo distribuído. O teste com estoque é fictício; nenhum segredo, ID real de workspace, captura de conversa privada ou dado corporativo deve entrar na matéria.*
