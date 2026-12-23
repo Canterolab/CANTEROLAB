@@ -1,0 +1,43 @@
+---
+title: "Órbita 51: aprendendo PostgreSQL, Python e IA com dados astronômicos reais"
+description: "Projeto de estudo com Claude Code: PostgreSQL, Python, NASA Exoplanet Archive e text-to-SQL com limites honestos."
+date: "2026-12-23"
+category: "IA"
+published: true
+tags:
+  - IA
+  - Python
+  - PostgreSQL
+featured: false
+readingTime: "8 min"
+---
+**Um projeto de estudo, não um produto pronto: praticar SQL, Python e IA com dados astronômicos reais.**
+
+O Órbita 51 nasceu como estudo com Claude Code para praticar SQL e Python fora do conforto do SQL Server. A ideia é simples de explicar e difícil de fazer bem: guardar casos e fontes com selos de evidência, reconstruir posições de astros e consultar exoplanetas reais.
+
+## Modelagem em PostgreSQL
+
+Casos e fontes em relação N:N, selos confirmado/em estudo/relato/especulação, coordenadas, UTC, índices, restrições e RLS no schema inicial. É o exercício central: modelar incerteza sem fingir certeza.
+
+## Python e ETL
+
+Com Astronomy Engine, reconstrução das posições por local e instante. ETL com `psycopg` e `ON CONFLICT DO UPDATE`, equivalente funcional ao upsert estudado no SQL Server.
+
+## NASA Exoplanet Archive
+
+Consulta TAP à `pscomppars`, CSV, campos vazios virando NULL e carga incremental por nome. O ranking Terra usa tamanho e luz conforme contrato descrito no código; fórmula/DDL ainda não versionadas. Não é medida de habitabilidade ou vida.
+
+## Text-to-SQL com limites
+
+Pergunta em português vira SQL via Gemini, consulta em transação read-only com usuário leitor e resposta a partir de até 50 linhas. O script imprime o SQL e tenta uma correção de erro. Isso não é IA infalível nem proteção completa contra injection: faltam validação estrutural de SELECT único, allowlist, timeout e verificação efetiva de permissões.
+
+## O que ainda falta
+
+`google-genai` em requirements, migração de exoplanetas/view e grants no Git. São próximos estudos, não conquistas realizadas.
+
+## Fontes
+
+- NASA TAP: https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html
+- PSCompPars: https://exoplanetarchive.ipac.caltech.edu/docs/pscp_about.html
+- PostgreSQL INSERT: https://www.postgresql.org/docs/current/sql-insert.html
+- Transações read-only: https://www.postgresql.org/docs/16/sql-set-transaction.html
