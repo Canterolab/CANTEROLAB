@@ -1,7 +1,8 @@
 ---
 title: "Domingo foi o storage, segunda foi o DNS: duas dependências escondidas em dois dias"
-description: "Segunda, 14/12: subconjunto do Azure DNS (incl. Private DNS), principalmente West Europe, falhou de forma intermitente por 5h05. Databricks, Front Door, Entra ID e Graph sentiram junto."
+description: "PIR JR7S-M18: regressão de cache no resolvedor recursivo interno em West Europe degradou serviços dependentes por 5h05 em 14/12. Zonas públicas e Private DNS sem fallback não foram afetadas."
 date: "2026-12-20"
+updated: "2026-12-26"
 category: "Azure"
 tags:
   - Azure
@@ -15,40 +16,45 @@ readingTime: "4 min"
 
 No domingo, 13/12, foi o storage. Na segunda, 14/12, foi o DNS. Dois incidentes separados no histórico oficial da Microsoft — ela não estabelece relação de causa entre eles — e a mesma lição: a dependência que derruba é a que não aparece no diagrama da sua arquitetura.
 
-Das 07h55 às 13h00 de Brasília (10h55–16h00 UTC) de 14/12, um subconjunto de clientes do Azure DNS, incluindo zonas de Azure Private DNS, teve falhas intermitentes de resolução e timeouts, principalmente na região West Europe. Janela geral do incidente, não a de cada cliente: a própria Microsoft avisa que os horários representam a duração total e que o impacto real varia entre clientes e recursos. Algumas consultas deram timeout; consultas repetidas podem ter funcionado.
+Das 07h55 às 13h00 de Brasília (10h55–16h00 UTC) de 14/12, o resolvedor recursivo interno do Azure DNS em West Europe falhou de forma intermitente, afetando serviços dependentes e, em alguns casos, clientes de Azure Private DNS com fallback para internet habilitado. Janela geral do incidente, não a de cada cliente: a própria Microsoft avisa que os horários representam a duração total e que o impacto real varia entre clientes e recursos. Algumas consultas deram timeout; consultas repetidas podem ter funcionado.
 
 ## O que quebrou
 
-Segundo o registro oficial, alguns nós de backend da infraestrutura de resolver DNS que atende West Europe ficaram não saudáveis e intermitentemente indisponíveis depois de atingir limites operacionais ("operational thresholds"). Quando a consulta DNS não resolvia, serviços e workloads que dependem de resolução de nomes tiveram erros de conexão e timeouts.
+Segundo o PIR JR7S-M18, publicado depois da primeira versão deste artigo, o resolvedor recursivo interno roda duas pilhas de software DNS diferentes, em frotas separadas em modo active-active, atrás de um balanceador. Uma regressão numa release recente de uma das pilhas quebrou o gerenciamento de cache: o resolvedor consultava repetidamente servidores DNS a montante por informações que deveria servir do cache. Isso gerou volume muito alto de consultas a montante, deixou o resolvedor sensível a atrasos e fez instâncias da pilha afetada ficarem intermitentemente sem responder por intervalos curtos.
 
-Repare no escopo: "alguns nós", "subconjunto de clientes", "principalmente West Europe". Não foi "o DNS do Azure caiu". E a causa ainda não está fechada: a Microsoft diz que continua investigando outros fatores contribuintes. Não havia PIR no histórico público em 19/12; a Microsoft fala em relatório para clientes afetados após a retrospectiva — até lá, limite operacional é o que se sabe, não a história completa.
+As sondas de saúde do balanceador então transferiram tráfego para a pilha saudável, enquanto clientes DNS repetindo consultas que falharam (retries) aumentaram a carga. A pilha saudável absorveu esse pico em todas as regiões, exceto West Europe, onde não tinha recursos suficientes e também degradou. Consultas sem resposta retornaram SERVFAIL ou deram timeout.
+
+Repare no escopo: não foi "o DNS do Azure caiu". Zonas públicas do Azure DNS não tiveram outage, e zonas privadas sem fallback para internet também não foram afetadas por esse incidente. No Private DNS, o impacto ficou limitado ao caminho de fallback para internet nas zonas pertinentes. A regressão só aparecia com uma flag interna específica presente e o resolvedor sob carga — condição fora dos testes de regressão, segundo a Microsoft.
 
 ## Quem sentiu junto
 
-A lista oficial de serviços impactados — "incluindo, mas não limitado a" — tem seis nomes: Azure DNS, Azure Databricks, Azure Front Door, Managed identities for Azure resources, Microsoft Entra ID e Microsoft Graph.
+O PIR lista serviços dependentes que podem ter sentido falhas intermitentes — exemplos, não lista completa nem prova de que toda instância de cada um foi afetada: entre eles Azure App Service, Backup, Container Registry, Databricks, Data Factory, DevOps, Front Door, AKS, Maps, Resource Manager, Storage, Virtual Machines, Managed identities for Azure resources, Microsoft Entra ID e Microsoft Graph.
 
 É a lista que interessa pra quem opera. Databricks e Front Door são serviços que você contrata e desenha. Managed identity, Entra ID e Graph são a camada de identidade que quase tudo chama sem você pensar: seu app não "usa DNS" no diagrama, mas resolve nome pra falar com o banco, com a API, com o cofre — e autentica via Entra ID no caminho. Quando a resolução falha de forma intermitente, o sintoma que chega no seu log é erro de conexão e latência, não "DNS quebrado". Diagnóstico errado pode atrasar o diagnóstico do incidente.
 
 ## A linha do tempo
 
 - **07h55 de Brasília (10h55 UTC)** — impacto começa.
-- **08h05 (11h05 UTC)** — monitoramento automatizado detecta queda nas respostas DNS bem-sucedidas e alerta a engenharia. Dez minutos pra detectar.
-- **08h52 (11h52 UTC)** — tráfego de alguns serviços dependentes é desviado de West Europe pra North Europe pra reduzir o impacto naquele serviço. Note: alguns serviços, não o DNS inteiro.
-- **10h30 (13h30 UTC)** — investigação das causas dos pacotes DNS descartados na infraestrutura de resolver de West Europe.
-- **11h00 (14h00 UTC)** — infraestrutura DNS não saudável isolada da rotação e tráfego adicional redirecionado pra resolvers saudáveis em regiões próximas, validando saúde e segurança a cada passo. Clientes começam a recuperar de forma constante.
-- **13h00 (16h00 UTC)** — impacto mitigado, 5h05 após o início, com medidas adicionais de gerenciamento de tráfego enquanto os serviços dependentes confirmavam a recuperação.
+- **08h05 (11h05 UTC)** — monitoramento automatizado detecta queda na taxa de sucesso de respostas do Azure Private DNS e aciona a engenharia. Dez minutos pra detectar.
+- **08h52 (11h52 UTC)** — alguns serviços, como Microsoft Graph, começam a tentar failover de West Europe para regiões próximas, e seguem assim até a mitigação. Note: alguns serviços, não o DNS inteiro.
+- **09h49 (12h49 UTC)** — equipes adicionais acionadas.
+- **10h32 (13h32 UTC)** — investigação das sondas de saúde do balanceador, identificadas como fator contribuinte.
+- **11h00 (14h00 UTC)** — início da mitigação redirecionando tráfego para resolvedores saudáveis em outras regiões, em failover faseado. Serviços começam a recuperar.
+- **13h00 (16h00 UTC)** — conclusão das ações adicionais de mitigação no resolvedor recursivo, 5h05 após o início da janela de impacto a clientes; a Microsoft seguiu reduzindo carga enquanto serviços dependentes confirmavam recuperação.
+- **13h30 (16h30 UTC)** — sinais de saúde do resolvedor voltam ao normal. Isso confirma a mitigação; não é o fim da janela de impacto a clientes, que terminou às 16h00 UTC.
+- **15/12** — mudança de configuração para parar as consultas excessivas validada em nós de teste e rollout concluído para prevenir recorrência.
 
 Um detalhe de calendário que dispensa comentário: o incidente do storage do domingo só teve o impacto totalmente mitigado às 08h55 de Brasília da segunda (11h55 UTC) — ou seja, por cerca de uma hora, os dois incidentes se sobrepuseram no relógio. Sem relação de causa estabelecida pela Microsoft; só a semana começando do jeito que ninguém quer.
 
 ## O que fica pra quem opera
 
 1. **DNS e identidade entram no mapa de dependências.** Se o seu sistema resolve nomes e autentica via Entra ID, essas camadas têm blast radius sobre você — igual ao storage no domingo. A pergunta continua sendo "o que precisa estar de pé pro meu serviço responder?".
-2. **Falha intermitente de resolução se disfarça.** Timeout que passa no retry vira latência e erro esporádico de conexão. Se o seu monitoramento só olha o serviço final, você vai caçar o problema no lugar errado. Alerta de Service Health configurado encurta esse caminho — a própria Microsoft recomenda no registro.
-3. **Failover de região não é botão único.** No domingo, a lição era não contar só com failover em falha correlacionada. Na segunda, o desvio pra North Europe foi feito pela Microsoft, serviço a serviço, pra reduzir impacto — não foi uma virada geral. Seu plano B precisa saber o que ele realmente move.
+2. **Falha intermitente de resolução se disfarça.** Timeout que passa no retry vira latência e erro esporádico de conexão. Se o seu monitoramento só olha o serviço final, você vai caçar o problema no lugar errado. Alerta de Service Health configurado ajuda no diagnóstico e a avisar as pessoas certas — mas, neste incidente, a Microsoft diz que nada que os clientes impactados pudessem ter feito evitaria ou minimizaria o impacto; Service Health não teria evitado esse incidente.
+3. **Failover de região não é botão único.** No domingo, a lição era não contar só com failover em falha correlacionada. Na segunda, o failover para regiões próximas foi tentado serviço a serviço, pra reduzir impacto — não foi uma virada geral. Seu plano B precisa saber o que ele realmente move.
 
-Não havia PIR público em 19/12 (incidente JR7S-M18). Se sair, vale reler este artigo contra ele: se os "outros fatores contribuintes" mudarem a história dos limites operacionais, atualizo aqui.
+**Atualização de 26/12/2026:** o PIR JR7S-M18 saiu e este artigo foi revisado contra ele. A história dos "limites operacionais" da primeira versão virou a regressão de cache descrita acima. Correção aplicada: em 15/12, a mudança de configuração que para as consultas excessivas foi validada e o rollout concluído. Medidas preventivas ainda previstas no PIR: rollback da pilha afetada e configuração preventiva em rollout faseado (estimativa dezembro de 2026), ampliação dos testes de validação (estimativa janeiro de 2027) e capacidade adicional nas duas pilhas para qualquer uma absorver picos (estimativa abril de 2027); alertas do resolvedor reabilitados e monitoramento melhorado já constam como concluídos.
 
 ## Fontes
 
-- Microsoft Azure — histórico oficial de status, incidente de Azure DNS de 14/12/2026 (janela 10h55–16h00 UTC, subconjunto de clientes incl. Private DNS, principalmente West Europe, nós de backend não saudáveis após limites operacionais, serviços impactados, linha do tempo; sem PIR público em 19/12): https://azure.status.microsoft/en-us/status/history/?trackingId=JR7S-M18
-- Microsoft Azure — histórico oficial de status, incidente de Azure Storage de 13–14/12/2026 (mitigação total às 11h55 UTC de 14/12), mesma página acima.
+- Microsoft Azure — PIR JR7S-M18, incidente do resolvedor recursivo interno de Azure DNS em West Europe, 14/12/2026 (janela de impacto 10h55–16h00 UTC, regressão de cache, Private DNS só via fallback para internet, zonas públicas e privadas sem fallback não afetadas, linha do tempo, correção de 15/12 e medidas preventivas): https://azure.status.microsoft/en-us/status/history/?trackingId=JR7S-M18
+- Microsoft Azure — histórico oficial de status, incidente de Azure Storage de 13–14/12/2026 (mitigação total às 11h55 UTC de 14/12): https://azure.status.microsoft/en-us/status/history/?trackingId=YG6T-SK8
