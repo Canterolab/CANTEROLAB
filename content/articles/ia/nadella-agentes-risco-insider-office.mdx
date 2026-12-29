@@ -29,11 +29,11 @@ A gente leu isso e fez a pergunta óbvia: o CanteroLab Office — nosso escritó
 
 ## 1. Controles fora do modelo: sim, e é a regra da casa
 
-Aqui o Office está bem alinhado, porque o controle principal nunca esteve dentro de agente nenhum: **nada publica e nada vai para produção sem o OK explícito do Cantero**. Preparar um artigo não é autorização para publicá-lo; uma resposta registrada no sistema não é aprovação. Isso está desenhado no fluxo desde o artigo em que contamos como montamos o escritório.
+Aqui o Office está bem alinhado, porque o controle principal nunca esteve dentro de agente nenhum: **a regra do processo é que nada publica e nada vai para produção sem o OK explícito do Cantero**. Preparar um artigo não é autorização para publicá-lo; uma resposta registrada no sistema não é aprovação. Isso está desenhado no fluxo desde o artigo em que contamos como montamos o escritório.
 
-Na prática, o Zork pesquisa e prepara, o Edgar revisa, os dois se falam pelo Slack — e a decisão de publicar continua sendo humana. Se um agente alucinar uma pauta, o pior que acontece é um rascunho ruim esperando revisão, não um post no ar.
+Na prática, o Zork pesquisa e prepara, o Edgar revisa, os dois se falam pelo Slack — e a decisão de publicar continua sendo humana. Se um agente alucinar uma pauta, o desenho do processo faz esse material parar como rascunho esperando revisão — mas isso é regra editorial cumprida por pessoas e agentes, não um bloqueio técnico que torne o erro impossível.
 
-O gap honesto: esse controle é **processo**, não uma trava técnica universal. Ele depende de a regra ser respeitada em cada fluxo. É exatamente por isso que a validação fica fora do modelo — e fora da boa vontade dele.
+O gap honesto: esse controle é **processo**, não uma trava técnica universal. O OK do Cantero é regra editorial do fluxo, não um bloqueio técnico que impeça fisicamente qualquer publicação fora dele; depende de a regra ser respeitada em cada etapa. É exatamente por isso que a validação fica fora do modelo — e fora da boa vontade dele.
 
 ## 2. Identidade própria por agente: identidade de roteamento, não prova forte
 
@@ -45,7 +45,7 @@ Isso resolve o problema operacional — saber quem foi chamado, quem respondeu e
 
 O acesso aqui é limitado de jeitos bem concretos:
 
-- o Zork só consulta o canal de colaboração em intervalos programados, **das 08h às 18h** — fora da janela, a missão espera registrada;
+- a checagem programada do Zork no canal de colaboração roda em intervalos **das 08h às 18h** — é a rotina de leitura dele, não uma limitação global de acesso dos agentes; fora da janela, uma missão pode simplesmente permanecer pendente até a próxima checagem;
 - a ponte do Office fala com **um canal dedicado** do Slack, não com o workspace inteiro;
 - o Duke, nosso terceiro agente, é acionado **manualmente e com uma missão por vez** — nada de fila infinita rodando sozinha;
 - o escopo do trabalho é o CanteroLab e os estudos, e publicação ou produção continuam dependendo de autorização específica.
@@ -54,7 +54,7 @@ Não é um sistema de permissões granular por ferramenta, como o ideal do ensai
 
 ## 4. Log legível por humano: SQLite e Slack contam a história
 
-Esse é talvez o controle em que o Office nasceu mais perto do proposto. Cada missão ganha um ID único e fica gravada num banco **SQLite local**: quem pediu, para quem vai, o texto, o horário e o status. A conversa acontece em threads do Slack, ligadas à missão pelo ID. Se algo cai no meio do caminho, o pedido não some — fica na fila, com status, esperando retomada.
+Esse é talvez o controle em que o Office nasceu mais perto do proposto. Cada missão ganha um ID único e fica gravada num banco **SQLite local**: quem pediu, para quem vai, o texto, o horário e o status. A conversa acontece em threads do Slack, ligadas à missão pelo ID. Se algo cai no meio do caminho, o pedido fica registrado na fila, com status — o que ajuda a retomada manual, sem prometer retomada automática nem ausência de perda em qualquer cenário.
 
 Ou seja: dá para reconstruir depois o que foi pedido, quem respondeu e o que foi decidido, lendo registros feitos para humanos, não só telemetria de máquina.
 
@@ -62,25 +62,25 @@ O limite também precisa ser dito: esse log é da **coordenação** — missões
 
 ## 5. Freio de emergência: existe, mas é processo, não botão
 
-Aqui está o gap mais claro. Não temos um botão único que pare tudo de uma vez em todas as plataformas onde os agentes trabalham.
+Aqui está o gap mais claro: **não temos um stop centralizado**. Não existe um botão único que pare tudo de uma vez em todas as plataformas onde os agentes trabalham — o que temos são controles de processo, não o freio de emergência que o ensaio descreve.
 
-O que temos é um conjunto de freios de processo: sem o OK do Cantero, nada publica; fora da janela das 08h às 18h, o Zork não consulta o canal; o Duke só anda quando é acionado manualmente, uma missão por vez; e uma missão sem confirmação de entrega fica marcada como incerta em vez de ser reenviada no escuro.
+O que temos é um conjunto de controles de processo: a regra de só publicar com o OK do Cantero; a checagem programada do Zork restrita à janela das 08h às 18h; o Duke acionado manualmente, uma missão por vez; e uma missão sem confirmação de entrega marcada como incerta em vez de reenviada no escuro.
 
-Isso funciona porque o raio de dano aqui é pequeno e a última palavra é humana. Mas, seguindo a lógica do ensaio, um freio de emergência de verdade é aquele que **qualquer pessoa autorizada consegue puxar na hora**, sem depender de conhecer o processo inteiro. Nesse quesito, nosso Office ainda está no modo artesanal.
+É um arranjo proporcional ao escopo pequeno do Lab e à última palavra humana no processo — sem que isso seja garantia de que nada escape. Seguindo a lógica do ensaio, um freio de emergência de verdade é aquele que **qualquer pessoa autorizada consegue puxar na hora**, sem depender de conhecer o processo inteiro. Nesse quesito, nosso Office ainda está no modo artesanal.
 
 ## O placar, sem maquiagem
 
 | Controle proposto por Nadella | Como o Office opera hoje |
 | --- | --- |
-| Controles fora do modelo | Validação do Cantero antes de publicar ou mexer em produção; resposta registrada não é aprovação |
+| Controles fora do modelo | Regra editorial de validação do Cantero antes de publicar ou mexer em produção; resposta registrada não é aprovação — processo, não bloqueio técnico universal |
 | Identidade própria por agente | Zork, Edgar e Duke com missões endereçadas e conferência de canal, remetente, thread e ID — identidade de roteamento, não prova forte |
-| Acesso limitado à tarefa | Janela das 08h às 18h, canal dedicado, escopo do Lab e Duke manual, uma missão por vez |
+| Acesso limitado à tarefa | Checagem programada do Zork das 08h às 18h (rotina de leitura, não limite global de acesso), canal dedicado, escopo do Lab e Duke manual, uma missão por vez |
 | Log legível por humano | Missões e status em SQLite local, conversas em threads do Slack ligadas por ID — log da coordenação, não de cada ação interna |
-| Freio de emergência | Freios de processo (sem OK não publica, fora da janela não consulta, Duke manual); não há botão único que pare tudo |
+| Freio de emergência | Sem stop centralizado: controles de processo (regra do OK, janela de checagem, Duke manual), não o emergency stop do ensaio |
 
 A leitura que a gente faz dos bastidores é simples: o ensaio do Nadella não descreve um futuro distante para quem já opera agente com validação humana — descreve, em linguagem de CEO, o que qualquer operação séria com agentes acaba descobrindo na prática. Quem manda não pode ser quem executa. Quem executa precisa ter nome, limite e registro. E alguém precisa conseguir parar a máquina.
 
-A diferença é de escala e de formalidade. No Lab, esses controles são processo, janela de horário e um humano teimoso validando antes de publicar. Numa empresa, com agentes acessando sistemas importantes, o mesmo desenho precisa virar identidade formal, permissão granular, auditoria completa e freio de verdade.
+A diferença é de escala e de formalidade. No Lab, esses controles são processo, janela de checagem e um humano teimoso validando antes de publicar — sem stop centralizado e sem trava técnica universal. Numa empresa, com agentes acessando sistemas importantes, o mesmo desenho precisa virar identidade formal, permissão granular, auditoria completa e freio de verdade.
 
 Mas a direção é a mesma — e, pelo menos aqui no Office, ela já estava no desenho antes de virar ensaio de fim de ano.
 
