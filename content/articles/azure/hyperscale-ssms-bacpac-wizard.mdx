@@ -1,0 +1,54 @@
+---
+title: "Upgrade to Hyperscale no SSMS: wizard novo, BACPAC por baixo — e pausa de escrita no pacote"
+description: "Preview no SSMS avalia, provisiona pool Hyperscale e migra via BACPAC, até 25 bancos por execução. Mas exige pausa de escrita, acima de 200 GB a Microsoft indica DMS e o BACPAC não é criptografado, nem com TDE."
+date: "2026-12-29"
+category: "Azure"
+tags:
+  - Azure
+  - Azure SQL
+  - Hyperscale
+  - SSMS
+  - Migração
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+A Microsoft colocou a migração de SQL Server para Azure SQL Database Hyperscale dentro do SSMS: a experiência **Upgrade to Hyperscale**, em preview, junta assessment de readiness, recomendação de destino, provisionamento de um pool Hyperscale e a migração em si num wizard só. É o tipo de novidade que parece "one-click" — e é aí que mora o cuidado: por baixo do wizard, o motor continua sendo o **BACPAC**, com tudo que isso implica de janela, tamanho e segurança do arquivo.
+
+Cronologia honesta antes de tudo: o wizard já aparecia nas release notes do **SSMS 22.13.2, de 16/12/2026**; o anúncio em public preview foi destacado pela Microsoft em 28/12. Não é um recurso que nasceu ontem — é um preview que ganhou vitrine.
+
+## O que o wizard faz
+
+O fluxo, segundo a documentação da Microsoft:
+
+1. **Assessment** na instância conectada: quantos bancos foram avaliados, readiness de cada um e findings que bloqueiam ou complicam a migração. O overview pode mostrar configuração recomendada e custo mensal estimado — a própria Microsoft avisa: é informação de planejamento, não cotação nem substituto de sizing com a workload real.
+2. **Relatório detalhado** com comparação de destino, sizing e custos estimados, com premissas como região, moeda, compromisso de compute e licenciamento.
+3. **Seleção dos bancos** — as release notes do 22.13.2 falam em exportar e importar **até 25 bancos por execução**, com verificação por contagem de linhas.
+4. **Provisionamento do destino**: pool Hyperscale novo ou existente (elastic pool, não um banco Hyperscale avulso), com hardware/vCores, réplicas de HA, zone-redundant e redundância de backup configuráveis.
+5. **Migração**: exporta um `.bacpac` por banco para uma pasta local, importa no pool e valida.
+
+Pré-requisitos que já filtram o uso: SSMS 22 ou superior com a workload **Hybrid and Migration**, preview ligado em Tools > Manage Preview Features (**Migration to Azure SQL Database Hyperscale**), autenticação com **sysadmin** na instância de origem e pasta local gravável com espaço para os arquivos. Detalhe operacional: o wizard **substitui** BACPACs existentes com o mesmo nome na pasta escolhida — pasta nova a cada ensaio.
+
+## Onde o BACPAC cobra o preço
+
+Três pontos da documentação merecem leitura lenta:
+
+- **Pausa de escrita planejada.** A Microsoft pede explicitamente uma pausa nas escritas da origem durante o export, coordenada com os donos da aplicação, e planejamento de quando virar o tráfego para o destino. BACPAC é foto de um instante: isso é migração offline com janela, não replicação contínua nem cutover sem downtime.
+- **Teto prático de tamanho.** Para bancos **acima de 200 GB**, a orientação é usar o Azure Database Migration Service (DMS), não esse wizard. O número não é limite técnico do formato — é a recomendação da própria Microsoft para esse caminho.
+- **Arquivo sem criptografia.** BACPAC **não é criptografado, mesmo quando a origem usa TDE**. Configurações e chaves de TDE não viajam no arquivo: a criptografia do banco importado depende das configurações do destino, e chave gerenciada pelo cliente precisa ser configurada e verificada à parte no servidor de destino. A pasta do export vira superfície de risco — controle de acesso nela é parte da migração, e BACPAC não é backup.
+
+E um quarto, de operação: **cancelar não é rollback**. Arquivos já exportados e recursos já criados permanecem, e operações no Azure podem continuar. Quem cancela no meio fica com o inventário para limpar.
+
+## Para quem isso serve — e para quem não serve
+
+Serve bem para o cenário que o desenho sugere: um punhado de bancos pequenos/médios, janela de manutenção disponível, destino em pool Hyperscale e vontade de fazer assessment + provisionamento + cópia sem costurar três ferramentas. A verificação por contagem de linhas ajuda, mas não substitui validar dados, conectividade da aplicação e acessos antes de virar tráfego de produção — a documentação diz isso com todas as letras.
+
+Não serve como plano para banco grande (acima de 200 GB, DMS), para requisito de downtime próximo de zero (a pausa de escrita está no desenho) nem, por enquanto, como caminho único de produção crítica: é preview, desligado por padrão, e preview se testa antes de confiar.
+
+O resumo que eu levo: a Microsoft comprimiu a fricção das ferramentas, não o trabalho da migração. O wizard é novo; a física do BACPAC — janela, tamanho e arquivo em claro — continua a mesma. Quem planejar com essas três restrições na mesa ganha tempo de verdade. Quem ler só o "upgrade" do nome descobre as três no pior momento.
+
+## Fontes
+
+- Microsoft Learn, "Upgrade SQL Server databases to Azure SQL Database Hyperscale" — fluxo do wizard, pré-requisitos (SSMS 22+, workload Hybrid and Migration, sysadmin, preview em Manage Preview Features), pausa de escrita planejada, orientação de DMS acima de 200 GB, BACPAC sem criptografia mesmo com TDE, cancelamento sem rollback e validação antes do tráfego: https://learn.microsoft.com/en-us/ssms/migrate/upgrade-to-azure-sql-hyperscale
+- Microsoft Learn, "Release notes for SQL Server Management Studio (SSMS) 22" — SSMS 22.13.2 (16/12/2026): wizard de migração BACPAC para até 25 bancos em pool Hyperscale novo ou existente, com verificação por contagem de linhas, e orientação de DMS acima de 200 GB: https://learn.microsoft.com/en-us/ssms/release-notes-22
