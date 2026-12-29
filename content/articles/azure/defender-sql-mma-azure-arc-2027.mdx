@@ -1,0 +1,56 @@
+---
+title: "Defender for SQL via MMA aposenta em 23/02/2027: SQL fora do Azure precisa de Azure Arc"
+description: "Só no plano Defender for SQL on Machines (Azure público e Government): sem Arc, proteção e billing param para instâncias fora do Azure. Inventário, migração e pricing por vCore virando por instância."
+date: "2026-12-29"
+category: "Azure"
+tags:
+  - Azure
+  - Defender for Cloud
+  - SQL Server
+  - Azure Arc
+  - Segurança
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+Se você protege SQL Server **fora do Azure** com o Microsoft Defender for Cloud e essa proteção ainda passa pelo agente antigo, o Microsoft Monitoring Agent (MMA), tem data marcada: **23 de fevereiro de 2027**. Nesse dia, a proteção baseada em MMA aposenta — mas atenção ao escopo exato do aviso, porque ele é mais estreito do que a manchete sugere.
+
+O anúncio saiu nas release notes do Defender for Cloud em **23/12/2026**, como "upcoming deprecation". Não é aposentadoria do SQL Server, nem de outros planos do Defender: o texto da Microsoft limita a mudança a **um plano** — o Defender for SQL on Machines (a documentação também chama de Defender for SQL Servers on Machines) — e a **duas nuvens**: Azure público e Azure Government.
+
+## Quem está no escopo — e quem não está
+
+Está no escopo quem tem **instâncias de SQL Server fora do Azure** (on-premises, AWS, GCP) protegidas por esse plano **através do MMA**, sem a máquina conectada ao Azure Arc. Para essas instâncias, a orientação é conectar cada máquina afetada ao Azure Arc **antes de 23/02/2027** para manter a proteção.
+
+Se não conectar, a consequência escrita no aviso é direta: **a proteção e o billing desse plano param para essas instâncias**. Não é um corte definitivo sem volta — a própria Microsoft diz que dá para restaurar a proteção depois, completando a migração. Mas entre a data e a migração concluída, a instância fica sem a proteção desse plano. Para quem usa o Defender como controle de segurança auditável, esse buraco é o problema, não a fatura que para junto.
+
+Quem já está em SQL VM no Azure ou com instância registrada como Azure Arc SQL Server não é o alvo desse aviso: esses são justamente os recursos suportados pelo plano hoje. E o contexto não é novo — a página de identificação da Microsoft lembra que o MMA aposentou em **01/08/2024** e que, desde então, o plano já exige Azure Arc nas instâncias fora do Azure. O que muda em 23/02/2027 é que o caminho legado de proteção, que ainda funcionava para quem ficou nele, deixa de funcionar.
+
+## O detalhe que pega no bolso: pricing muda de unidade
+
+Antes de migrar, a Microsoft avisa: o pricing muda de **por vCore** para **por instância**, e isso **pode mudar a sua conta**. Repare no verbo: pode. O aviso não promete economia nem aumento — a direção depende do seu parque. Um servidor grande, com muitos vCores e uma instância só, sente a troca de um jeito; um host com várias instâncias pequenas sente de outro.
+
+Na prática de DBA, isso pede uma conta simples antes da migração: liste, por máquina afetada, quantos vCores entram hoje na cobrança e quantas instâncias passarão a entrar. A página de pricing do Defender for Cloud trata separadamente o SQL Servers on Machines em Azure ou Arc-enabled e o de fora do Azure sem Arc — confira os valores vigentes para a sua região e o seu acordo na calculadora/página oficial antes de prometer número para a gestão, porque preço de lista varia e não é cotação.
+
+## Roteiro prático: inventário, Arc, verificação
+
+A Microsoft publica o caminho, e ele é bem operacional:
+
+1. **Inventarie quem ainda usa MMA.** A página "Identify SQL Servers protected by Microsoft Monitoring Agent" traz duas vias: o workbook **SQL Servers on Machines MMA Helper** no portal do Azure e uma query no **Azure Resource Graph Explorer** que retorna workspace, nome da máquina e UUID das máquinas reportando via MMA sem Arc. Comece por aí — sem inventário, migração vira chute.
+2. **Confira os pré-requisitos antes de conectar.** Segundo a documentação do plano: SQL Server 2012 ou superior, Windows Server 2012 R2 ou superior, saída HTTPS (TCP 443) para `*.<region>.arcdataservices.com`, conta de serviço do SQL Server membro da role fixa **sysadmin** (que é o padrão) e permissões de **Subscription Owner** para implantar o plano na assinatura. Máquinas on-premises precisam ser onboardadas no Arc e registradas como instâncias Azure Arc SQL Server, e as extensões do Defender for SQL e do SQL IaaS não podem estar bloqueadas no ambiente.
+3. **Conecte cada máquina ao Azure Arc** — individualmente ou em escala, com service principal, conforme o tamanho do parque. Depois do Arc implantado, a Microsoft diz que as instâncias migram automaticamente para o agente atualizado. Quem não permite saída direta para a internet tem um alívio recente: desde a release note de **04/11/2026**, instâncias Arc com proxy habilitado são suportadas a partir da extensão Defender for SQL **2.0.3585.403**.
+4. **Confira a assinatura certa.** Se a assinatura onde o Arc vai morar é diferente da que hospeda o seu workspace do Log Analytics, garanta que o Defender for SQL Servers on Machines esteja **habilitado nela** — esse é um dos pontos explícitos do aviso e um erro clássico de migração "conectei, mas não protegeu".
+5. **Verifique instância por instância.** A documentação pede para não pular essa etapa e avisa que descoberta e proteção podem levar algumas horas dependendo do ambiente. "Conectei no Arc" não é o mesmo que "instância protegida": o fechamento da migração é a verificação de proteção de cada instância.
+
+## O que eu faria com esse aviso na mesa
+
+Três movimentos, nessa ordem: rodar o inventário (workbook ou Resource Graph) e transformar o resultado em lista nominal de máquinas com dono; fazer a conta vCore × instância desse parque para a área de custos não ser pega de surpresa; e só então agendar o onboarding no Arc, com a verificação por instância como critério de aceite.
+
+O ponto que eu não deixaria para depois é o inventário. A data de 23/02/2027 é absoluta e o escopo é estreito — quem não tem SQL fora do Azure via MMA não tem nada para fazer. Mas quem tem, e só descobre isso quando a proteção para, troca uma migração planejada por um buraco de cobertura. Inventário primeiro, opinião depois.
+
+## Fontes
+
+- Microsoft Learn, "What's new in Defender for Cloud features" — release note de 23/12/2026: aposentadoria em 23/02/2027 da proteção via MMA apenas para o plano Defender for SQL on Machines no Azure público e Government, parada de proteção e billing das instâncias fora do Azure sem Arc, restauração após completar a migração, pricing de por vCore para por instância podendo mudar a conta, habilitar o plano na assinatura do Arc quando ela difere da do workspace e verificar cada instância; e release note de 04/11/2026 sobre suporte a Arc proxy a partir da extensão 2.0.3585.403: https://learn.microsoft.com/en-us/azure/defender-for-cloud/release-notes
+- Microsoft Learn, "Identify SQL Servers protected by Microsoft Monitoring Agent" — plano cobre instâncias em Azure, AWS, GCP e on-premises, MMA aposentado em 01/08/2024 com exigência de Arc fora do Azure, workbook MMA Helper e query de Azure Resource Graph para identificar máquinas via MMA, onboarding em escala com service principal: https://learn.microsoft.com/en-us/azure/defender-for-cloud/identify-sql-servers-protected-by-monitor-agent
+- Microsoft Learn, "Enable Microsoft Defender for SQL Servers on Machines" — pré-requisitos (Subscription Owner, sysadmin, SQL Server 2012+, Windows Server 2012 R2+, saída 443 para `*.<region>.arcdataservices.com`, extensões não bloqueadas, on-premises registrado como Azure Arc SQL Server) e verificação de proteção podendo levar algumas horas: https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-sql-usage
+- Microsoft Azure, "Pricing — Microsoft Defender for Cloud" — linhas separadas para Defender for SQL Servers on Machines em Azure/Arc-enabled e fora do Azure sem Arc, preços como estimativa e sujeitos a acordo, região e câmbio: https://azure.microsoft.com/pricing/details/defender-for-cloud/
