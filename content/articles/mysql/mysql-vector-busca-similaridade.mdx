@@ -1,6 +1,6 @@
 ---
 title: "MySQL e VECTOR: armazenar embeddings não é o mesmo que fazer busca por similaridade"
-description: "Guardar embedding numa coluna VECTOR não é buscar por similaridade no MySQL: DISTANCE() é só HeatWave on OCI e MySQL AI, e o índice vetorial open source está em branch de desenvolvimento."
+description: "Guardar embedding numa coluna VECTOR não é buscar por similaridade no MySQL: a função nativa DISTANCE() é só HeatWave on OCI e MySQL AI, e o índice vetorial open source está em branch de desenvolvimento."
 date: "2026-12-30"
 category: "MySQL"
 tags:
@@ -18,11 +18,11 @@ No MySQL, guardar o vetor e buscar por similaridade são duas coisas bem diferen
 
 ## O tipo existe; a função de distância tem dono
 
-O HeatWave 9.0.0, de 02/07/2024, introduziu o tipo nativo `VECTOR` e o vector store in-database. Ou seja: o `VECTOR` chegou na linha 9.0, não na 8.4 LTS. Dá pra criar a coluna e manipular o valor com `STRING_TO_VECTOR()`, `VECTOR_TO_STRING()` e `VECTOR_DIM()`.
+O tipo nativo `VECTOR` entrou no MySQL Server 9.0.0, de 01/07/2024. No dia seguinte, o HeatWave 9.0.0, de 02/07/2024, anunciou o vector store in-database sobre esse tipo. Ou seja: o `VECTOR` chegou na linha 9.0, não na 8.4 LTS. Dá pra criar a coluna e manipular o valor com `STRING_TO_VECTOR()`, `VECTOR_TO_STRING()` e `VECTOR_DIM()`.
 
-O gargalo está na busca. Na documentação do MySQL 9.7, a função `DISTANCE()` — métricas `COSINE`, `DOT` e `EUCLIDEAN` — vem com uma nota direta: ela está disponível **só** para MySQL HeatWave on OCI e MySQL AI, e **não** entra nas distribuições Commercial nem Community.
+O gargalo está na função de distância pronta. Na documentação do MySQL 9.7, a função nativa `DISTANCE()` — métricas `COSINE`, `DOT` e `EUCLIDEAN` — vem com uma nota direta: ela está disponível **só** para MySQL HeatWave on OCI e MySQL AI, e **não** entra nas distribuições Commercial nem Community. Repare no escopo desse "só": ele é sobre a função nativa `DISTANCE()` conforme o manual 9.7. Não é dizer que seja impossível implementar busca por similaridade na Community por outros meios — é dizer que essa função, pronta, não vem nela.
 
-Traduzindo: no MySQL comum, você guarda o embedding na coluna, mas não ganha, por isso, a busca por similaridade dentro do banco. Quem lê só o anúncio do tipo e assume o resto desenha a arquitetura errada.
+Traduzindo: no MySQL comum, você guarda o embedding na coluna, mas não ganha, por isso, uma função nativa de distância dentro do banco. Quem lê só o anúncio do tipo e assume o resto desenha a arquitetura errada.
 
 ```sql
 -- Formato da documentação oficial; DISTANCE() só no HeatWave on OCI / MySQL AI
@@ -37,7 +37,7 @@ Não rodei esse exemplo aqui — ele é o da própria documentação, e serve pr
 
 ## No HeatWave, o pipeline vem junto
 
-Onde a busca existe, ela não vem sozinha. Segundo o guia do HeatWave, o vector store lê dados não estruturados (PDF, PPT, TXT, HTML e DOC) do Object Storage, parseia, segmenta, gera os embeddings e guarda tudo pra busca semântica do HeatWave GenAI, usando o tipo `VECTOR` nativo.
+Onde essa função nativa existe, ela não vem sozinha. Segundo o guia do HeatWave, o vector store lê dados não estruturados (PDF, PPT, TXT, HTML e DOC) do Object Storage, parseia, segmenta, gera os embeddings e guarda tudo pra busca semântica do HeatWave GenAI, usando o tipo `VECTOR` nativo.
 
 Isso é recurso do serviço HeatWave GenAI, não do MySQL "puro". A distinção importa na hora de comparar custo e dependência de nuvem: não é só ligar uma função numa instância que você já tem.
 
@@ -45,17 +45,18 @@ Isso é recurso do serviço HeatWave GenAI, não do MySQL "puro". A distinção 
 
 A novidade mais recente muda o horizonte, mas ainda não muda produção. Em 20/12/2026, a Oracle anunciou que dá pra testar índices vetoriais nativos no branch de desenvolvimento do MySQL: indexar uma coluna `VECTOR` no InnoDB e usar SQL pra encontrar embeddings similares direto no MySQL open source. O preview juntou contribuições da comunidade — indexação vetorial do time do Google Cloud SQL e código de distância vetorial da Percona, integrados pela Oracle.
 
-Repare no escopo: é branch de desenvolvimento, pra testar e dar feedback. Não é release, não tem versão de produção anunciada nesse post, e não transforma a Community atual em banco vetorial. Também não vou prometer índice ou performance aqui: o post não traz benchmark, e eu não testei. Quem precisa decidir hoje continua com o mapa de cima; quem estuda, como eu, ganhou um lugar pra testar o que vem aí — lab de Community e busca são conversas separadas até isso virar release.
+Repare no escopo: é branch de desenvolvimento, pra testar e dar feedback. Não é release, não tem versão de produção anunciada nesse post, e não é índice vetorial nativo em release da Community atual. Também não vou prometer índice ou performance aqui: o post não traz benchmark, e eu não testei. Quem precisa decidir hoje continua com o mapa de cima; quem estuda, como eu, ganhou um lugar pra testar o que vem aí — lab de Community e função nativa são conversas separadas até isso virar release.
 
 ## A leitura de quem vem do SQL Server
 
 O erro é tratar o tipo como se fosse a funcionalidade inteira. Antes de desenhar qualquer busca semântica, a pergunta certa continua sendo a mesma: onde a distância roda, em qual edição, e com que status — GA, preview ou branch?
 
-No MySQL de hoje, a resposta curta é: armazenar, sim, com `VECTOR` nativo desde a linha 9.0; buscar por similaridade dentro do banco, só no HeatWave on OCI / MySQL AI, com o open source testando índice vetorial em branch de desenvolvimento.
+No MySQL de hoje, a resposta curta é: armazenar, sim, com `VECTOR` nativo desde o MySQL Server 9.0.0 (01/07/2024); a função nativa `DISTANCE()`, só no HeatWave on OCI / MySQL AI conforme o manual 9.7 — o que não impede implementar busca por similaridade na Community por outros meios —, com o open source testando índice vetorial InnoDB em branch de desenvolvimento, ainda sem release.
 
 ## Fontes
 
 - MySQL 9.7 Reference Manual, Vector Functions (escopo do `DISTANCE()`): https://dev.mysql.com/doc/refman/9.7/en/vector-functions.html
-- Release notes do MySQL HeatWave 9.0.0 (02/07/2024): https://docs.oracle.com/cd/E17952_01/heatwave-relnotes-en/news-9-0-0.html
+- Release notes do MySQL Server 9.0.0 (01/07/2024, entrada do tipo `VECTOR`): https://dev.mysql.com/doc/relnotes/mysql/9.7/en/news-9-0-0.html#mysqld-9-0-0-vector
+- Release notes do MySQL HeatWave 9.0.0 (02/07/2024, vector store in-database): https://docs.oracle.com/cd/E17952_01/heatwave-relnotes-en/news-9-0-0.html
 - MySQL HeatWave User Guide, About Vector Store: https://dev.mysql.com/doc/heatwave/en/mys-hw-genai-vector-store-overview.html
 - Oracle MySQL Blog, 20/12/2026, índices vetoriais no branch de desenvolvimento: https://blogs.oracle.com/mysql/an-early-gift-for-mysql-native-vector-indexes-you-can-try-today
