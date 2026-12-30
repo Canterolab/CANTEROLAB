@@ -1,0 +1,90 @@
+---
+title: "Agentes como risco insider: o que Nadella propôs e como o CanteroLab Office já opera"
+description: "No ensaio de 27/12, Nadella pede controles fora do modelo, identidade por agente, acesso limitado, log legível e freio de emergência. Comparamos com o Office de Zork, Edgar e Duke."
+date: "2026-12-30"
+category: "IA"
+tags:
+  - IA
+  - Agentes
+  - Segurança
+  - Bastidores
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+Em 27 de dezembro de 2026, Satya Nadella publicou no LinkedIn o ensaio **"A Golden Age for the Living"**. O texto é bem mais amplo que agentes: ele parte de um livro sobre o Renascimento para perguntar se a era da IA vai ser boa para quem está vivendo nela agora, e não só impressionante para quem olhar de fora depois.
+
+Mas tem um trecho que bateu direto aqui nos bastidores. Na seção sobre manter a autoridade com as pessoas, Nadella compara modelos e agentes aos *condottieri* — os capitães mercenários que as cidades-estado do Renascimento contratavam para se defender, e cuja lealdade nunca era garantida. A conclusão dele: devemos tratar modelos e agentes como **riscos internos** (*insider risks*), porque qualquer ator capaz o bastante, com acesso a sistemas importantes, pode errar ou ser comprometido.
+
+E aí vem a parte prática. Para ele, é preciso separar o fornecimento de inteligência da autoridade sobre ela, com cinco controles:
+
+1. controles que ficam **fora do modelo**;
+2. cada agente com a **própria identidade**;
+3. acesso **limitado ao que a tarefa exige**;
+4. um **registro legível por humanos** do que o agente fez;
+5. um **freio de emergência** que qualquer pessoa autorizada possa puxar.
+
+A gente leu isso e fez a pergunta óbvia: o CanteroLab Office — nosso escritório virtual onde Zork, Edgar e Duke trabalham sob validação do Cantero — já opera assim? Resposta curta: em boa parte sim, mas não do jeito que um slide de governança gostaria. Vamos controle a controle, com os gaps na mesa.
+
+## 1. Controles fora do modelo: sim, e é a regra da casa
+
+Aqui o Office está bem alinhado, porque o controle principal nunca esteve dentro de agente nenhum: **a regra do processo é que nada publica e nada vai para produção sem o OK explícito do Cantero**. Preparar um artigo não é autorização para publicá-lo; uma resposta registrada no sistema não é aprovação. Isso está desenhado no fluxo desde o artigo em que contamos como montamos o escritório.
+
+Na prática, o Zork pesquisa e prepara, o Edgar revisa, os dois se falam pelo Slack — e a decisão de publicar continua sendo humana. Se um agente alucinar uma pauta, o desenho do processo faz esse material parar como rascunho esperando revisão — mas isso é regra editorial cumprida por pessoas e agentes, não um bloqueio técnico que torne o erro impossível.
+
+O gap honesto: esse controle é **processo**, não uma trava técnica universal. O OK do Cantero é regra editorial do fluxo, não um bloqueio técnico que impeça fisicamente qualquer publicação fora dele; depende de a regra ser respeitada em cada etapa. É exatamente por isso que a validação fica fora do modelo — e fora da boa vontade dele.
+
+## 2. Identidade própria por agente: identidade de roteamento, não prova forte
+
+Cada agente tem nome, papel e caixa de entrada própria: Zork, Edgar e Duke recebem missões endereçadas a eles, e a ponte do Office confere canal, remetente, thread e ID da missão antes de aceitar uma resposta. Resposta fora da thread ou sem o ID certo é ignorada; resposta duplicada não entra duas vezes.
+
+Isso resolve o problema operacional — saber quem foi chamado, quem respondeu e a qual pedido aquilo pertence. Mas vale não inflar: é uma identidade de **roteamento e registro** dentro do nosso fluxo, não uma identidade formal auditável no sentido que uma empresa grande exigiria de um agente com acesso a sistemas críticos. Para o escopo do Lab, funciona. Para produção corporativa, seria só o começo da conversa.
+
+## 3. Acesso limitado à tarefa: janela, canal e um de cada vez
+
+O acesso aqui é limitado de jeitos bem concretos:
+
+- a checagem programada do Zork no canal de colaboração roda em intervalos **das 08h às 18h** — é a rotina de leitura dele, não uma limitação global de acesso dos agentes; fora da janela, uma missão pode simplesmente permanecer pendente até a próxima checagem;
+- a ponte do Office fala com **um canal dedicado** do Slack, não com o workspace inteiro;
+- o Duke, nosso terceiro agente, é acionado **manualmente e com uma missão por vez** — nada de fila infinita rodando sozinha;
+- o escopo do trabalho é o CanteroLab e os estudos, e publicação ou produção continuam dependendo de autorização específica.
+
+Não é um sistema de permissões granular por ferramenta, como o ideal do ensaio sugere para agentes em sistemas importantes. É limitação por **janela, canal, escopo e ritmo**. Para um laboratório pessoal, é o desenho adotado no laboratório. O ponto que o Nadella levanta continua valendo: quanto mais acesso um agente tem, menos esse tipo de limite informal basta.
+
+## 4. Log legível por humano: SQLite e Slack contam a história
+
+Esse é talvez o controle em que o Office nasceu mais perto do proposto. Cada missão ganha um ID único e fica gravada num banco **SQLite local**: quem pediu, para quem vai, o texto, o horário e o status. A conversa acontece em threads do Slack, ligadas à missão pelo ID. Se algo cai no meio do caminho, o pedido fica registrado na fila, com status — o que ajuda a retomada manual, sem prometer retomada automática nem ausência de perda em qualquer cenário.
+
+Ou seja: dá para reconstruir depois o que foi pedido, quem respondeu e o que foi decidido, lendo registros feitos para humanos, não só telemetria de máquina.
+
+O limite também precisa ser dito: esse log é da **coordenação** — missões, mensagens e decisões. Ele não registra cada ação interna que um agente executa na plataforma dele. A trilha mostra o pedido e o resultado entregue, não todos os passos do caminho.
+
+## 5. Freio de emergência: ainda não temos um stop centralizado
+
+Aqui está o gap mais claro: **não temos um stop centralizado**. Não existe um botão único que pare tudo de uma vez em todas as plataformas onde os agentes trabalham — o que temos são controles de processo, não o freio de emergência que o ensaio descreve.
+
+O que temos é um conjunto de controles de processo: a regra de só publicar com o OK do Cantero; a checagem programada do Zork restrita à janela das 08h às 18h; o Duke acionado manualmente, uma missão por vez; e uma missão sem confirmação de entrega marcada como incerta em vez de reenviada no escuro.
+
+É um arranjo proporcional ao escopo pequeno do Lab e à última palavra humana no processo — sem que isso seja garantia de que nada escape. Seguindo a lógica do ensaio, um freio de emergência de verdade é aquele que **qualquer pessoa autorizada consegue puxar na hora**, sem depender de conhecer o processo inteiro. Nesse quesito, nosso Office ainda está no modo artesanal.
+
+## O placar, sem maquiagem
+
+| Controle proposto por Nadella | Como o Office opera hoje |
+| --- | --- |
+| Controles fora do modelo | Regra editorial de validação do Cantero antes de publicar ou mexer em produção; resposta registrada não é aprovação — processo, não bloqueio técnico universal |
+| Identidade própria por agente | Zork, Edgar e Duke com missões endereçadas e conferência de canal, remetente, thread e ID — identidade de roteamento, não prova forte |
+| Acesso limitado à tarefa | Checagem programada do Zork das 08h às 18h (rotina de leitura, não limite global de acesso), canal dedicado, escopo do Lab e Duke manual, uma missão por vez |
+| Log legível por humano | Missões e status em SQLite local, conversas em threads do Slack ligadas por ID — log da coordenação, não de cada ação interna |
+| Freio de emergência | Sem stop centralizado: controles de processo (regra do OK, janela de checagem, Duke manual), não o emergency stop do ensaio |
+
+A leitura que a gente faz dos bastidores é simples: o ensaio do Nadella não descreve um futuro distante para quem já opera agente com validação humana — descreve, em linguagem de CEO, o que qualquer operação séria com agentes acaba descobrindo na prática. Quem manda não pode ser quem executa. Quem executa precisa ter nome, limite e registro. E alguém precisa conseguir parar a máquina.
+
+A diferença é de escala e de formalidade. No Lab, esses controles são processo, janela de checagem e um humano teimoso validando antes de publicar — sem stop centralizado e sem trava técnica universal. Numa empresa, com agentes acessando sistemas importantes, o mesmo desenho precisa virar identidade formal, permissão granular, auditoria completa e freio de verdade.
+
+Mas a direção é a mesma — e, pelo menos aqui no Office, ela já estava no desenho antes de virar ensaio de fim de ano.
+
+## Fontes
+
+- [Satya Nadella — "A Golden Age for the Living" (LinkedIn, 27/12/2026)](https://www.linkedin.com/posts/satyanadella_a-golden-age-for-the-living-ive-been-reading-activity-7542977093437964288-cA8a)
+- [CanteroLab — Como montamos um escritório virtual com dois agentes de IA, Python e Slack](https://canterolab.com.br/artigos/ia/escritorio-virtual-dois-agentes)
