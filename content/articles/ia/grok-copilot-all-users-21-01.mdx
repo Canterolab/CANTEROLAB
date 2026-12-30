@@ -1,0 +1,42 @@
+---
+title: "Grok no Copilot: 'All users' em 21/01 para clientes elegíveis sem escolha"
+description: "Em 21/01/2027, elegíveis sem escolha ganham 'All users' no SpaceXSI; EU Data Boundary elegível segue desativado por padrão. A configuração muda mesmo sem billing: disponibilizar o Grok exige user-based billing nas experiências elegíveis."
+date: "2026-12-30"
+category: "IA"
+tags:
+  - IA
+  - Microsoft Copilot
+  - Grok
+  - Governança
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Em 15/12/2026, a Microsoft começou a expandir os modelos Grok, da SpaceXSI, no Copilot para além do programa Frontier — Copilot Chat, Cowork, Word, Excel, PowerPoint e Copilot Studio, com disponibilidade variando por região e organização. A notícia não é o modelo. É o padrão: **hoje o SpaceXSI como subprocessor está desativado por padrão; a partir de 21/01/2027, ele será ligado em "All users" para todo cliente elegível que não tiver registrado uma escolha até lá.** Sem escolha registrada, muda o padrão de acesso — com uma exceção explícita: clientes elegíveis do EU Data Boundary continuam desativados por padrão.
+
+## A pegadinha que tempera o alarme
+
+Ligar a chave não é o mesmo que o Grok aparecer para o usuário. A configuração de acesso muda em 21/01 mesmo sem billing. A própria documentação da Microsoft avisa que só disponibilizar os modelos Grok nas experiências elegíveis do Copilot exige configurar o user-based billing (UBB, pago com Copilot Credits). Quem nunca configurou billing não ganha modelo novo em 21/01 — ganha só a configuração ligada.
+
+O risco real é o tenant intermediário: **quem já configurou billing por uso para alguma experiência elegível, como o Cowork, terá o Grok disponível nela sem nenhuma configuração adicional** quando a chave virar para "All users". Ou seja, a pergunta que o admin precisa responder antes de 21/01 não é "quero Grok?", e sim "já tenho billing ligado em alguma experiência — e quero que um subprocessor novo entre nela para todo mundo?".
+
+## Dois detalhes que pegam quem já mexeu nisso
+
+- **A configuração antiga não migra.** Quem já usava o SpaceXSI pela tela de "AI providers operating as independent processors" precisa habilitar a nova configuração de subprocessor e atribuir usuários/grupos de novo; as atribuições anteriores não são carregadas automaticamente.
+- **Subprocessor não é independent processor.** Como subprocessor, valem os Product Terms e o DPA da Microsoft, com Enterprise Data Protection — exceto o que a página de exclusões lista: sem FedRAMP High, fora de GCC para clientes federais, de GCC High/DoD para todos e de nuvens soberanas (a opção nem aparece nesses tenants), e fora dos compromissos de EU Data Boundary e processamento no país, quando aplicáveis. As certificações dos modelos SpaceXSI também são mantidas pela própria SpaceXSI, não pela Microsoft.
+
+## E o Mistral Large 4, anunciado no mesmo dia?
+
+Governança diferente. O Mistral Large 4 começou a ser liberado no Copilot Cowork, só para clientes do programa Frontier (modelos Mistral já existiam no Copilot Studio), e a Mistral atua como **independent processor**: os termos dela valem quando a organização habilita — para clientes na UE/EFTA, ela processa dados e saídas dentro da UE/EFTA sob esses termos. Nada liga sozinho. O billing por uso com Copilot Credits, esse sim, vale para os dois. Os dois anúncios do mesmo dia são um contraste útil: um modelo entra por opt-in com termos próprios; o outro entra por padrão, sob os termos da Microsoft, sem escolha registrada.
+
+## O que fazer antes de 21/01/2027
+
+Com papel de AI Administrator ou Global Administrator, no Microsoft 365 admin center: **Copilot > Settings > View all > AI providers operating as Microsoft subprocessors > SpaceXSI**. Três escolhas: **All users**, usuários/grupos específicos (grupos de segurança do Entra ID) ou **No users** — e salvar. Registrar "No users" ou um grupo piloto antes de 21/01 é o que impede o padrão de decidir por você; dá para habilitar depois, quando quiser.
+
+Governança de agente, no fim, é isso: não é só escolher o modelo, é saber qual padrão decide quando ninguém escolhe. Nesse caso, o padrão tem data.
+
+## Fontes
+
+- Microsoft Learn — SpaceXSI as a subprocessor in Microsoft Online Services: https://learn.microsoft.com/en-us/copilot/implement/spacexai-subprocessor
+- Microsoft Tech Community (15/12/2026) — Available today: Mistral Large 4 and more Grok availability in Microsoft Copilot: https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/available-today-mistral-large-4-and-more-grok-availability-in-microsoft-copilot/4582112
