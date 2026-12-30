@@ -1,0 +1,58 @@
+---
+title: "RDS Blue/Green agora troca a chave KMS no switchover — e o RDS for SQL Server não está na lista"
+description: "Estudando AWS vindo do SQL Server: o Blue/Green do RDS agora cria o green com outra chave KMS, pra criptografar ou trocar a chave com downtime mínimo no switchover."
+date: "2026-12-31"
+category: "AWS"
+tags:
+  - AWS
+  - RDS
+  - KMS
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+AWS pra mim ainda é estudo começando — minha casa é SQL Server. Mas esse anúncio de 29/12/2026 me pegou justamente pelo contraste: trocar a criptografia de um banco em produção sempre foi, no meu reflexo de DBA, operação de janela longa e planejamento chato. A AWS anunciou que o Amazon RDS Blue/Green Deployments agora suporta criptografar o ambiente green com uma chave do AWS KMS diferente da do ambiente blue.
+
+Traduzindo: dá pra **criptografar um banco que estava sem criptografia**, usando uma chave gerenciada pela AWS ou uma chave gerenciada pelo cliente, ou **trocar um banco já criptografado de uma chave KMS pra outra**.
+
+## Como era, como ficou
+
+Segundo a AWS, antes mudar a configuração de criptografia de um banco de produção significava tirar um snapshot e restaurar com outra chave KMS — downtime estendido e coordenação manual. Agora o caminho é criar o deployment Blue/Green já com a chave KMS de destino, deixar o green sincronizado com o blue via replicação e fazer o switchover com **downtime mínimo** — essa é a expressão da AWS no anúncio, não promessa de zero.
+
+Pra quem não vive de RDS (eu incluso, estudando): no Blue/Green, o blue é a produção atual e o green é um ambiente de staging que copia a produção e fica em sincronia com ela. Você prepara e testa a mudança no green sem mexer na produção e, quando está pronto, faz o switchover e o green vira a nova produção. Na documentação geral do recurso, a AWS diz que o switchover tipicamente leva menos de um minuto, sem perda de dados e sem precisar mudar a aplicação — mas a mesma doc avisa que pode demorar mais dependendo da carga. Ou seja: "tipicamente" é a palavra que importa, não é garantia pro seu banco.
+
+## Onde vale — e onde não vale
+
+O anúncio lista estes engines, em todas as Regiões da AWS:
+
+- Amazon Aurora MySQL-Compatible Edition
+- Amazon Aurora PostgreSQL-Compatible Edition
+- Amazon RDS for MySQL
+- Amazon RDS for PostgreSQL
+- Amazon RDS for MariaDB
+
+Repara quem **não** está na lista: o RDS for SQL Server. E não é só ausência no anúncio — na página de engines e Regiões suportados do Blue/Green, a documentação da AWS diz explicitamente que deployments blue/green não são suportados no RDS for SQL Server (nem no RDS for Oracle e no RDS for Db2). Pra quem vem do SQL Server como eu, esse é o ponto honesto da notícia: a novidade é real, mas não é pra nós — pelo menos não nesse recurso, do jeito que está documentado hoje.
+
+O anúncio também aponta pra documentação pra conferir as versões de engine suportadas, então antes de planejar qualquer coisa vale checar a versão exata do seu banco no guia. Dá pra começar pelo console da AWS, pela AWS CLI ou pelos SDKs.
+
+## Os cuidados que a doc já avisa
+
+Lendo as limitações gerais do Blue/Green, três coisas que eu marcaria antes de testar:
+
+- **Não dá pra voltar atrás na criptografia**: a doc diz que não é possível transformar uma instância criptografada em uma não criptografada.
+- **Blue e green na mesma conta**: os recursos dos dois ambientes precisam estar na mesma conta da AWS.
+- **Histórico de point-in-time recovery não atravessa o switchover**: depois da virada, a nova produção não restaura pra nenhum ponto anterior à criação do green. A doc recomenda não deletar o blue de imediato se você precisa manter a janela de recuperação — e avisa que o blue mantido continua gerando custo de compute e storage até ser deletado.
+
+## O que fica pra mim
+
+Vindo do TDE e do mundo SQL Server, o que eu levo daqui é o desenho da operação: em vez de snapshot + restore com a produção parada esperando, a troca de chave vira preparação no ambiente espelhado, replicação mantendo tudo em dia e uma virada curta no final. É o tipo de padrão que vale entender mesmo quando o engine da vez não é o meu — e anotar, sem ilusão, que no RDS for SQL Server esse caminho específico não está disponível segundo a documentação atual.
+
+Se um dia a AWS estender o Blue/Green pro SQL Server, aí sim vira pauta de teste aqui no Lab. Por enquanto, fica o registro de estudo.
+
+## Fontes
+
+- AWS — anúncio de 29/12/2026, "Amazon RDS Blue/Green Deployments now support changing database encryption with minimal downtime": https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-blue-green-encryption-changes/
+- AWS Docs — visão geral do Amazon RDS Blue/Green Deployments: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html
+- AWS Docs — Regiões e engines suportados no Blue/Green (inclui a lista de engines não suportados): https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.RDS_Fea_Regions_DB-eng.Feature.BlueGreenDeployments.html
+- AWS Docs — limitações e considerações do Blue/Green: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-considerations.html
