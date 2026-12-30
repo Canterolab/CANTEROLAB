@@ -1,0 +1,50 @@
+---
+title: "Anthropic remove teste não divulgado do Claude Desktop que coletava dados do dispositivo"
+description: "Teste antifraude rodou de 15 a 27/12 em menos de 10% das contas pessoais do Claude Desktop. Anthropic admite código mais amplo que o necessário, apaga os dados e remove na 20.3155.2."
+date: "2026-12-30"
+category: "IA"
+tags:
+  - IA
+  - Segurança
+  - Privacidade
+  - Claude
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+A Anthropic desligou e está removendo um teste de prevenção a fraude que rodou no Claude Desktop **sem divulgação prévia aos usuários**. Segundo a própria empresa, o teste ficou ativo de **15 a 27 de dezembro de 2026**, alcançou **menos de 10% das contas Free, Pro, Max e Ultra** que usam o app desktop e nunca rodou em contas Team, Enterprise, API ou no Claude Code no terminal.
+
+O motivo declarado: alta de abuso de contas, com criação em massa de contas falsas e revenda de acesso para pessoas banidas ou em regiões sem suporte. O problema não é combater fraude — é como: a Anthropic reconhece que o código embarcado era **mais amplo do que o teste exigia** e poderia ter permitido acesso a dados que ela afirma não ter coletado.
+
+## O que a Anthropic diz que coletou
+
+Na página oficial de suporte, a empresa lista, variando por dispositivo: identificadores de máquina, números de série de hardware e chaves públicas do chip de segurança; modelo de processador, memória, placa de vídeo e disco; versão do sistema, status de criptografia de disco e de antivírus; tipo de conexão e uso de VPN/proxy; fuso horário, idioma e país; sinais de acesso remoto ou dispositivo gerenciado; e presença de ferramentas capazes de disfarçar o dispositivo. Identificadores teriam sido hasheados antes de sair do aparelho.
+
+A empresa afirma ainda que o teste **não leu chats, documentos nem nada digitado**, e que não podia controlar o computador. Os dados coletados estão sendo apagados, exceto onde a retenção é legalmente exigida.
+
+## O que a análise independente encontrou — e o escopo disso
+
+O componente ficou conhecido pelo nome interno **Umber Finch** (`umber-finch.bin`), um arquivo criptografado dentro do app, destravado por uma chave enviada pelo servidor após o login. A análise pública do projeto LiteLoaderCC, feita no Windows, separou duas coisas que a repercussão misturou:
+
+- Na **captura real** de uma sessão, o servidor pediu **26 verificações** da camada externa.
+- Num **teste offline em laboratório**, o programa interno executou **153 consultas nativas** e montou um relatório de **136 campos** — incluindo portas TCP em escuta, nomes de usuário, variáveis de ambiente e contagem de eventos de teclado/mouse por cinco segundos, sem registrar quais teclas foram pressionadas.
+
+O segundo número mostra a **capacidade** do código, não prova que tudo isso foi enviado de cada usuário. É exatamente essa distância — entre o que foi coletado e o que o código podia perguntar — que a Anthropic admitiu ao dizer que o código era mais amplo que o necessário.
+
+Outro ponto de escopo: ter o arquivo Umber Finch na máquina, segundo a Anthropic, não prova que a verificação rodou nem que dados foram coletados; ele era criado quando o app pedia permissão ao servidor, antes de qualquer coleta.
+
+## Como remover e o que fica
+
+O teste está desligado para todos. Para tirar o código inativo do aparelho, é atualizar o Claude Desktop: **20.3155.2** no canal stable (padrão), **20.9373.0 ou superior** no canal latest e **19.39161.8 ou superior** no canal staggered. A análise independente conferiu os instaladores oficiais da 20.3155.2 para Windows e macOS e não encontrou mais o `umber-finch.bin` nem as referências ao componente.
+
+Os apps iOS e Android também continham código de um teste semelhante, segundo a Anthropic: também desligado, dados associados sendo apagados e remoção vindo em atualizações futuras das lojas.
+
+## A lição pra quem opera agente
+
+Quem roda agente com acesso a máquina de trabalho conhece a regra: capacidade embarcada sem transparência vira incidente de confiança, mesmo com intenção legítima. Antifraude é necessidade real; o erro foi testar coleta de dispositivo em silêncio, com código mais amplo que o objetivo. A promessa registrada é mais transparência em testes semelhantes — vale cobrar na prática: aviso prévio, escopo mínimo e um jeito do usuário saber se foi incluído.
+
+## Fontes
+
+- Anthropic, Claude Help Center — "Removing a fraud prevention test from Claude" (atualizado em 29/12/2026): https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude
+- LiteLoaderCC, relatório técnico independente (análise Windows e verificação da 20.3155.2): https://github.com/LiteLoaderCC/claude-risk-control-report/blob/main/README.en.md
