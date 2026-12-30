@@ -5,8 +5,10 @@ import { type ComponentPropsWithoutRef, useRef, useState } from "react";
 import { CheckIcon, CopyIcon } from "@/components/lab/icons";
 
 const languageLabel: Record<string, string> = {
-  sql: "T-SQL",
+  sql: "SQL",
+  mysql: "MySQL",
   tsql: "T-SQL",
+  "t-sql": "T-SQL",
   python: "Python",
   py: "Python",
   csharp: "C#",
