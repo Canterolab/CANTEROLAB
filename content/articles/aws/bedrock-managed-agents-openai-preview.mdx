@@ -1,0 +1,50 @@
+---
+title: "Bedrock Managed Agents for OpenAI: a AWS roda o loop, a ferramenta roda no seu compute"
+description: "Estudando AWS e IA: no preview do Bedrock Managed Agents for OpenAI, a AWS roda o loop do agente e a sessão; comandos e ferramentas locais ficam em compute que você controla."
+date: "2027-01-01"
+category: "AWS"
+tags:
+  - AWS
+  - Bedrock
+  - IA
+  - Agentes
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Estou começando a estudar AWS e IA, então leio anúncio de agente gerenciado com uma pergunta: o que sai da minha máquina, e o que continua problema meu? No Amazon Bedrock Managed Agents for OpenAI (BMA), em preview desde o fim de dezembro de 2026, essa divisão é o que vale entender.
+
+## O que é "gerenciado" aqui
+
+Um modelo responde uma pergunta. Um agente trabalha numa tarefa: pede o próximo passo ao modelo, executa com uma ferramenta, lê o resultado e repete até terminar. Esse ciclo é o loop do agente. Rodando local — como no meu Office, onde agentes trabalham na minha máquina — loop, sessão, contexto e execução moram todos no mesmo lugar, e a manutenção disso é minha.
+
+No BMA, segundo a AWS, o loop vira serviço: a AWS roda o harness do Codex (o software ao redor do modelo que transforma pedido em trabalho) de forma gerenciada no Amazon Bedrock, com modelos OpenAI. Inferência e estado da sessão ficam no Bedrock. O que continua meu: instruções, ferramentas, ambiente de execução e os limites do que o agente pode alcançar.
+
+Na prática, o harness gerenciado cuida de coisas que quem roda agente local conhece bem: manter a conversa da sessão entre turnos (horas ou dias depois, o agente retoma de onde parou), compactar o contexto quando o histórico cresce, coordenar as chamadas de ferramenta e registrar cada passo como item durável — comando executado, código de saída, resultado. Subagentes em paralelo existem, mas são opcionais, ligados na configuração do agente.
+
+## Onde a ferramenta roda: você escolhe
+
+O ponto que mais me chamou atenção: comando e ferramenta local **não** rodam no Bedrock. Rodam num ambiente de execução que você fornece, conectado por um processo chamado exec server, que abre conexão de saída para o BMA — sem porta de entrada aberta. São três opções, na mesma API de sessão:
+
+- **Nenhum ambiente**: o agente só conversa, devolve saída estruturada ou usa ferramentas MCP remotas via AgentCore gateway. Sem workspace, sem comando local.
+- **Self-hosted**: sua máquina de desenvolvimento, container ou frota, com o exec server rodando nela.
+- **AgentCore runtime**: compute gerenciado pela AWS, dentro da sua conta.
+
+Ou seja: "gerenciado" cobre o cérebro do ciclo, não as mãos. Se o agente precisa mexer nos seus arquivos, ele mexe onde você mandou — e alcança o que a identidade daquele ambiente alcança. A própria AWS recomenda workspace dedicado e só os arquivos, credenciais e destinos que a tarefa precisa.
+
+## Identidade sem chave da OpenAI
+
+A autenticação é IAM de ponta a ponta: requisições assinadas com SigV4 em vez de API key — o exemplo oficial diz explicitamente "No OpenAI API key". São três identidades separadas: quem chama a API (sessão de role IAM; usuário IAM e root são recusados), a role de sessão que o BMA assume para chamar o modelo, e a identidade do ambiente onde os comandos rodam. As chamadas podem ser registradas no CloudTrail, com detalhe: eventos de gerenciamento são automáticos, mas ler itens/eventos da sessão é evento de dados, que exige seletor avançado e tem cobrança própria.
+
+O conteúdo da sessão fica armazenado no Bedrock, na região da sessão, até você deletar — criptografado em repouso com chave da AWS por padrão, ou com chave KMS sua, se preferir.
+
+## O que fica pra mim
+
+É preview, em regiões selecionadas (a lista completa está na documentação, não no post). No preview não há cobrança separada pelo BMA: paga-se a inferência do modelo OpenAI e os recursos AWS que os agentes usam, nas tabelas padrão. E o alerta de sempre, vindo da própria AWS: documento e resultado de ferramenta são entrada não confiável, podem carregar instrução escondida (prompt injection) — ação com efeito externo pede pessoa no loop.
+
+Pra quem está estudando como eu: o desenho ensina onde termina o serviço gerenciado. Loop, sessão e contexto viram problema da AWS; ferramenta, arquivo, permissão e decisão continuam seus. É a mesma lição do RDS sem sysadmin, em outra camada: gerenciado não é "sem responsabilidade", é responsabilidade com fronteira clara.
+
+## Fontes
+
+- AWS Machine Learning Blog — Introducing Amazon Bedrock Managed Agents for OpenAI (preview): https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview/
