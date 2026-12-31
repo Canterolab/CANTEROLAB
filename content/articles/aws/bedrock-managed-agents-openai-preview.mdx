@@ -1,5 +1,5 @@
 ---
-title: "Bedrock Managed Agents for OpenAI: a AWS roda o loop, a ferramenta roda no seu compute"
+title: "Bedrock Managed Agents for OpenAI: a AWS roda o loop, comandos locais no seu compute"
 description: "Estudando AWS e IA: no preview do Bedrock Managed Agents for OpenAI, a AWS roda o loop do agente e a sessão; comandos e ferramentas locais ficam em compute que você controla."
 date: "2027-01-01"
 category: "AWS"
@@ -17,7 +17,7 @@ Estou começando a estudar AWS e IA, então leio anúncio de agente gerenciado c
 
 ## O que é "gerenciado" aqui
 
-Um modelo responde uma pergunta. Um agente trabalha numa tarefa: pede o próximo passo ao modelo, executa com uma ferramenta, lê o resultado e repete até terminar. Esse ciclo é o loop do agente. Rodando local — como no meu Office, onde agentes trabalham na minha máquina — loop, sessão, contexto e execução moram todos no mesmo lugar, e a manutenção disso é minha.
+Um modelo responde uma pergunta. Um agente trabalha numa tarefa: pede o próximo passo ao modelo, executa com uma ferramenta, lê o resultado e repete até terminar. Esse ciclo é o loop do agente. No CanteroLab Office, interface e registro das missões são locais; Slack é o transporte, e Edgar e Zork trabalham nas próprias plataformas. No BMA, AWS gerencia o próprio loop e a sessão.
 
 No BMA, segundo a AWS, o loop vira serviço: a AWS roda o harness do Codex (o software ao redor do modelo que transforma pedido em trabalho) de forma gerenciada no Amazon Bedrock, com modelos OpenAI. Inferência e estado da sessão ficam no Bedrock. O que continua meu: instruções, ferramentas, ambiente de execução e os limites do que o agente pode alcançar.
 
@@ -35,16 +35,17 @@ Ou seja: "gerenciado" cobre o cérebro do ciclo, não as mãos. Se o agente prec
 
 ## Identidade sem chave da OpenAI
 
-A autenticação é IAM de ponta a ponta: requisições assinadas com SigV4 em vez de API key — o exemplo oficial diz explicitamente "No OpenAI API key". São três identidades separadas: quem chama a API (sessão de role IAM; usuário IAM e root são recusados), a role de sessão que o BMA assume para chamar o modelo, e a identidade do ambiente onde os comandos rodam. As chamadas podem ser registradas no CloudTrail, com detalhe: eventos de gerenciamento são automáticos, mas ler itens/eventos da sessão é evento de dados, que exige seletor avançado e tem cobrança própria.
+A autenticação é IAM de ponta a ponta: requisições assinadas com SigV4 em vez de API key — o exemplo oficial diz explicitamente "No OpenAI API key". São três identidades separadas: quem chama a API (credenciais temporárias de role IAM; usuário IAM, root e federated user são recusados — não confundir com role assumida), a role de sessão que o BMA assume para chamar o modelo, e a identidade do ambiente onde os comandos rodam. O CloudTrail registra chamadas à API: eventos de gerenciamento são automáticos, mas enviar eventos e ler itens, eventos e subagentes da sessão são eventos de dados opt-in, que exigem seletor avançado e têm cobrança própria. A evidência das saídas das ferramentas está nos itens e eventos da sessão, não necessariamente no CloudTrail.
 
-O conteúdo da sessão fica armazenado no Bedrock, na região da sessão, até você deletar — criptografado em repouso com chave da AWS por padrão, ou com chave KMS sua, se preferir.
+Sessão e inferência têm retenções distintas: mesmo se a inferência não guardar dados, os itens e eventos da sessão persistem no Bedrock, na região da sessão, até você excluir a sessão — criptografados em repouso com chave da AWS por padrão, ou com chave KMS sua. Excluir a sessão torna o acesso indisponível imediatamente, mas não apaga arquivos nem efeitos que as ferramentas já produziram; segundo a documentação, a eliminação dos dados começa em 28 dias e conclui em até 31. E atenção ao preview: não há isolamento por usuário por padrão — quem decide o acesso é o IAM.
 
 ## O que fica pra mim
 
 É preview, em regiões selecionadas (a lista completa está na documentação, não no post). No preview não há cobrança separada pelo BMA: paga-se a inferência do modelo OpenAI e os recursos AWS que os agentes usam, nas tabelas padrão. E o alerta de sempre, vindo da própria AWS: documento e resultado de ferramenta são entrada não confiável, podem carregar instrução escondida (prompt injection) — ação com efeito externo pede pessoa no loop.
 
-Pra quem está estudando como eu: o desenho ensina onde termina o serviço gerenciado. Loop, sessão e contexto viram problema da AWS; ferramenta, arquivo, permissão e decisão continuam seus. É a mesma lição do RDS sem sysadmin, em outra camada: gerenciado não é "sem responsabilidade", é responsabilidade com fronteira clara.
+Pra quem está estudando como eu: o desenho ensina onde termina o serviço gerenciado. Loop, sessão e contexto viram problema da AWS; comandos locais, arquivo, permissão e decisão continuam seus — e MCP remoto usa o AgentCore Gateway mesmo sem ambiente local. É a mesma lição do RDS sem sysadmin, em outra camada: gerenciado não é "sem responsabilidade", é responsabilidade com fronteira clara.
 
 ## Fontes
 
 - AWS Machine Learning Blog — Introducing Amazon Bedrock Managed Agents for OpenAI (preview): https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview/
+- Amazon Bedrock — Security and IAM (Bedrock Managed Agents for OpenAI): https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-managed-agents-openai-security.html
