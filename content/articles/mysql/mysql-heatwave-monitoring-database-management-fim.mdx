@@ -1,6 +1,6 @@
 ---
-title: "MySQL HeatWave no OCI: aba Monitoring nova e saída do Database Management antes de 29/01/2027"
-description: "A aba Monitoring do HeatWave no OCI junta alarmes, métricas e MySQL Studio no DB system. Quem usa o Database Management precisa migrar os alertas antes de 29/01/2027."
+title: "MySQL HeatWave no OCI: nova aba Monitoring e fim do suporte no DBM em 29/01/2027"
+description: "Nova aba Monitoring no HeatWave OCI; suporte no DBM termina em 29/01/2027. Métricas dependentes de DBM migram antes; alarmes oci_mysql_database permanecem."
 date: "2027-01-01"
 category: "MySQL"
 tags:
@@ -13,7 +13,7 @@ featured: false
 readingTime: "3 min"
 ---
 
-Estou começando a estudar MySQL/Oracle — estudo, não domínio — e essa notícia vale mais pelo calendário do que pela tela nova. O HeatWave no OCI ganhou uma aba **Monitoring** no próprio DB system. Ao mesmo tempo, quem monitora HeatWave pelo Database Management precisa migrar **antes de 29/01/2027** — 28 dias depois da data deste artigo.
+Estou começando a estudar MySQL/Oracle — estudo, não domínio — e essa notícia vale mais pelo calendário do que pela tela nova. O HeatWave no OCI ganhou uma aba **Monitoring** no próprio DB system. Ao mesmo tempo, o suporte ao HeatWave no Database Management (DBM) termina em 29/01/2027: métricas dependentes de DBM precisam migrar **antes** dessa data — 28 dias depois da data deste artigo. Alarmes que já usam `oci_mysql_database` permanecem.
 
 ## O que a aba Monitoring junta
 
@@ -23,21 +23,21 @@ No topo, o **Alarm summary** agrupa os alarmes disparando por severidade, e o **
 
 Junto dos gráficos de recurso entram métricas do engine: leituras versus escritas de linhas, tabelas temporárias criadas em disco, linhas ordenadas. Dá pra comparar, por exemplo, `RowsReadByTableScan` com as leituras por índice num dia normal e perceber se table scan virou rotina onde antes era lookup indexado.
 
-Quando o gráfico levanta "qual SQL fez isso?", a aba tem o **Open MySQL Studio**, em nova aba. Escopo: precisa de rede que alcance o endpoint privado e login com credenciais do banco. Lá, em **Tools → Slow Queries**, estão as statements que mais consomem tempo.
+Quando o gráfico levanta "qual SQL fez isso?", a aba tem o **Open MySQL Studio**, em nova aba. Escopo: o MySQL Studio pode estar desabilitado; precisa estar habilitado, com DB system ativo, rede que alcance o endpoint privado, login com credenciais do banco e políticas adequadas. Lá, em **Tools → Slow Queries**, estão as statements que mais consomem tempo.
 
 ## O prazo: Database Management sai de cena pro HeatWave
 
 Nas release notes do OCI, a Oracle anunciou em 29/01/2026 que o suporte ao MySQL HeatWave dentro do Database Management foi depreciado, ficando disponível até 29/01/2027, com recomendação de adotar uma alternativa antes dessa data. Repare no escopo: termina o suporte ao **HeatWave dentro do Database Management** — não é o HeatWave, nem o Database Management inteiro.
 
-Pra quem só olhava gráfico pelo Database Management, a troca é simples: a aba Monitoring já resolve. O trabalho está em quem tem **alarme ou dashboard customizado** dependendo de métrica publicada pelo Database Management. Esses precisam ser refeitos antes do prazo, senão o alerta para de ter fonte.
+Pra quem só olhava gráfico pelo Database Management, a aba Monitoring resolve os gráficos nativos — mas não necessariamente substitui todos os dashboards customizados. O trabalho está em quem tem **alarme ou dashboard customizado** dependendo de métrica publicada pelo Database Management. Esses precisam ser refeitos antes do prazo, senão o alerta para de ter fonte.
 
 ## Migrar alerta não é só trocar o namespace
 
 A Oracle publicou um guia específico pra essa migração, com duas pegadinhas que eu marcaria no runbook.
 
-Primeira: a aba **Alarms** do DB system só mostra alarmes do namespace `oci_mysql_database`. Aba vazia **não** prova que não existe alarme antigo — os do Database Management ficam em `oracle_oci_database`, com resource group `mysql_database`, e precisam ser procurados nas definições de alarme do OCI Monitoring, em cada região e compartment onde o time gerencia alerta.
+Primeira: a aba **Alarms** do DB system só mostra alarmes do namespace `oci_mysql_database`. Aba vazia **não** prova que não existe alarme antigo — os do Database Management ficam em `oracle_oci_database`, com resource group `mysql_database`, e precisam ser procurados nas definições de alarme do OCI Monitoring, em cada região e compartment onde o time gerencia alerta. Se um alarme em `oracle_oci_database` não tiver resource group, verifique a métrica e os filtros de HeatWave antes de decidir — não migre tudo indiscriminadamente.
 
-Segunda: ao criar o substituto no namespace novo, o resource group fica **sem preencher**. Só trocar o namespace mantém o filtro antigo, a query retorna sem dado e o alarme novo nasce cego. A recomendação é criar o substituto ao lado do original, comparar as duas séries, testar se a notificação chega e só então desativar o velho — enquanto as duas fontes coexistem.
+Segunda: ao criar o substituto no namespace novo, o resource group fica **sem preencher**. Só trocar o namespace mantém o filtro antigo, a query retorna sem dado e o alarme novo nasce cego. A recomendação é criar o substituto ao lado do original e comparar as duas séries com o mesmo DB system OCID, estatística/intervalo e filtros, usando dados recentes. Teste a notificação e o retorno a OK antes de desativar o anterior — OK isolado não prova coleta. Faça isso enquanto as duas fontes coexistem.
 
 A boa notícia: o HeatWave publica 34 das 35 métricas básicas do Database Management com os mesmos nomes, direto no OCI Monitoring, sem coleta extra. A exceção é `MonitoringStatus`, que media o próprio Database Management e deve ser aposentada após confirmar as métricas nativas.
 
@@ -45,7 +45,7 @@ A boa notícia: o HeatWave publica 34 das 35 métricas básicas do Database Mana
 
 A tela nova é o caminho de saída do suporte ao HeatWave dentro do Database Management, que tem data pra acabar. Se você usa HeatWave no OCI, a pergunta de janeiro não é "gostei da aba nova?", e sim "meus alarmes dependem de qual namespace?".
 
-Inventaria, recria os do namespace antigo, testa a notificação e aposenta o resto — antes de 29/01/2027, enquanto ainda dá pra comparar as duas fontes. Eu ainda não rodei isso num ambiente meu; é leitura das fontes oficiais abaixo, e é assim que vou montar meu lab quando chegar lá.
+Inventaria, recria os dependentes de DBM, testa notificação e retorno a OK e aposenta o resto — antes de 29/01/2027, enquanto ainda dá pra comparar as duas fontes. Alarmes que já usam `oci_mysql_database` permanecem. Eu ainda não rodei isso num ambiente meu; é leitura das fontes oficiais abaixo, e é assim que vou montar meu lab quando chegar lá.
 
 ## Fontes
 
