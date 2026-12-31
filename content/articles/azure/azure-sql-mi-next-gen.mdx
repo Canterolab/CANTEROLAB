@@ -40,7 +40,7 @@ O ponto mais prático do anúncio é o comportamento de `isGeneralPurposeV2` na 
 - **Update de rotina num Classic** (licença, vCores, storage): omitir ou `false` mantém Classic. Ou seja, update comum não faz upgrade sozinho.
 - **Instância já Next-gen:** qualquer update com `false` é rejeitado — não há volta para Classic. Update rotineiro aceita `true`, mas ele é desnecessário.
 - **Business Critical → General Purpose:** cai direto em Next-gen; `true` é aceito, mas desnecessário.
-- **General Purpose → Business Critical:** omita a propriedade. Qualquer valor explícito, `true` ou `false`, é rejeitado em request que mira Business Critical.
+- **Business Critical (update de rotina sem mudança de SKU) e General Purpose → Business Critical:** omita a propriedade. Qualquer valor explícito, `true` ou `false`, é rejeitado nesses requests.
 
 Tradução para quem mantém template: **template que sempre envia `isGeneralPurposeV2=false` é uma bomba-relógio**. Ele ainda passa num update de rotina de Classic, mas falha no create novo na API nova, falha contra instância Next-gen e falha numa volta de Business Critical para General Purpose. PowerShell e CLI seguem a mesma regra da versão de API que chamam — não adianta procurar switch para forçar Classic sobre API nova.
 
