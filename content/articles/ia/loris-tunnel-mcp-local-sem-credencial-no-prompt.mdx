@@ -1,6 +1,6 @@
 ---
-title: "Loris Tunnel: MCP local pro agente acessar SSH e banco sem receber a credencial — beta, e sem SQL Server na lista"
-description: "O Loris Tunnel tem um MCP local em beta: o agente chama ferramenta policy-checked em loopback, sem receber chave SSH nem senha de banco no prompt. Enforcement não testado aqui — e SQL Server fora da lista de bancos."
+title: "Loris Tunnel: MCP local em beta, credenciais fora do prompt (sem SQL Server no Database MCP)"
+description: "O Loris Tunnel tem um MCP local em beta: o agente chama ferramenta policy-checked em loopback, sem receber chave SSH nem senha de banco no prompt. Enforcement não testado aqui — e SQL Server fora do Database MCP."
 date: "2027-01-01"
 category: "IA"
 tags:
@@ -25,7 +25,7 @@ Repare no escopo antes de empolgar: é beta, o README descreve a branch atual do
 
 O fluxo real, na ordem:
 
-1. **MCP desligado por padrão.** Ao habilitar, ele escuta só na interface de loopback, `127.0.0.1`, via Streamable HTTP com autenticação por token Bearer guardado no cofre de credenciais do sistema operacional. Agente em nuvem, por padrão, não entra: o cliente MCP precisa rodar na mesma máquina.
+1. **MCP desligado por padrão.** Ao habilitar, ele escuta só na interface de loopback, `127.0.0.1`, via Streamable HTTP com autenticação por token Bearer guardado no cofre de credenciais do sistema operacional. Agente em nuvem, por padrão, não entra: o cliente MCP precisa rodar na mesma máquina. Loopback reduz a exposição à rede, mas não protege contra processos locais na mesma máquina.
 2. **Você autoriza conexão por conexão.** Primeiro cria e verifica a conexão SSH ou de banco no app; depois libera aquela conexão específica na coluna **Agent**, em **Tunnels**. Nada é exposto só por existir no app.
 3. **Três camadas independentes de controle:** permissões por categoria de ferramenta (você liga só SSH, só Database, etc.), autorização por conexão e políticas de segurança do recurso. Desligar uma categoria ou revogar a conexão bloqueia as chamadas seguintes, mesmo se o cliente tiver cacheado a lista de ferramentas antiga — é o que a documentação afirma; não conferimos na prática.
 4. **Credencial sob demanda.** O app acessa as credenciais quando precisa discar, reusando as cadeias de jump host SSH já verificadas. O agente chama ferramenta estruturada; quem autentica é o app.
@@ -34,7 +34,7 @@ As ferramentas documentadas: gestão de túneis (`list_tunnels`, `set_tunnel_run
 
 ## O detalhe que muda a leitura pra um DBA de SQL Server
 
-Na versão-fonte atual, o Database MCP lista suporte a **MySQL, Doris, PostgreSQL, ClickHouse, Redis, Elasticsearch e MongoDB**. **SQL Server não está na lista.** Pra quem vive de SQL Server, hoje o Loris Tunnel serviria, no máximo, como túnel SSH e acesso controlado a servidor — a parte de "agente consultando meu banco com política" não cobre o banco principal da casa. Para o MySQL que a gente está estudando aqui no Lab, cobriria — em beta, sem teste nosso.
+Na versão-fonte atual, o Database MCP lista suporte a **MySQL, Doris, PostgreSQL, ClickHouse, Redis, Elasticsearch e MongoDB**. **SQL Server não está na lista do Database MCP.** Isso é sobre a ferramenta de banco: não significa que o app não consiga encaminhar uma conexão SSH genérica. Pra quem vive de SQL Server, hoje o Loris Tunnel serviria, no máximo, como túnel SSH e acesso controlado a servidor — a parte de "agente consultando meu banco com política" não cobre o banco principal da casa. Para o MySQL que a gente está estudando aqui no Lab, cobriria — em beta, sem teste nosso.
 
 Isso não invalida a ideia; só impede a manchete errada. O padrão arquitetural é o que vale estudar: um broker local que guarda a credencial, expõe ferramenta estreita e aplica política antes de discar.
 
@@ -43,22 +43,24 @@ Isso não invalida a ideia; só impede a manchete errada. O padrão arquitetural
 A página do MCP traz uma seção de limites que muita ferramenta esconde:
 
 - **O token Bearer é compartilhado, não é identidade por cliente.** Quem tem o token local chama como "o agente". A doc manda tratar como segredo local e nunca colar em prompt ou skill compartilhada — inclusive o JSON de configuração copiado do app.
-- **O agente vê a saída.** Resultado de comando e de consulta autorizado volta pro agente. Política não substitui conta remota de privilégio mínimo e usuário de banco somente leitura; a doc recomenda os dois juntos.
+- **O agente vê a saída.** Resultado de comando e de consulta autorizado volta pro agente — e essa saída pode conter dados sensíveis. Política não substitui conta remota de privilégio mínimo e usuário de banco somente leitura; a doc recomenda os dois juntos.
 - **Preset de política não é sandbox completo.** As políticas padrão restringem comandos e consultas, mas o fluxo `confirmed=true` depende de o agente conduzir a confirmação com o usuário honestamente — não é um prompt de aprovação independente do sistema operacional. Ou seja: a confirmação é convenção com o agente, não barreira do SO.
 - **Backup e exportação têm fronteira própria.** O export comum pode conter senhas SSH, caminhos de chave privada e código de licença; o backup em nuvem (recurso Pro) sobe o `config.toml` inteiro, incluindo senhas — com HTTPS e criptografia no servidor, mas **não** é criptografia de ponta a ponta no cliente. Quem usa precisa tratar esses arquivos como dado sensível, como a própria doc avisa.
 
-Some a isso o tamanho do projeto: na conferência de hoje, 01/01/2027, o repositório tinha 90 estrelas e 15 forks. Não é demérito — é o retrato de um beta pequeno, sem o escrutínio que uma ferramenta de segurança ganharia com adoção larga. Promessa documentada não é enforcement comprovado.
+Na conferência de hoje, 01/01/2027, o repositório tinha 90 estrelas e 15 forks. São métricas de popularidade, não evidência de auditoria nem de segurança — para um lado ou para o outro. Promessa documentada não é enforcement comprovado.
 
 ## Por que isso interessa pra quem roda agente em casa
 
 Aqui no Lab, o escritório tem mais de um agente trabalhando com o mesmo humano no meio validando. A pergunta prática é sempre a mesma: como o agente alcança um recurso privado sem a credencial virar texto circulando entre conversa, skill e config?
 
-O desenho do Loris Tunnel responde com três decisões que dá pra copiar mesmo sem usar a ferramenta: credencial mora num cofre local e é acessada sob demanda por um broker; o agente recebe ferramenta estreita e policy-checked, não acesso genérico; e a autorização é por recurso, revogável, com a política revisável num lugar só em vez de duplicada em cada cliente MCP.
+O desenho do Loris Tunnel responde com três decisões que dá pra copiar mesmo sem usar a ferramenta: um broker usa as credenciais já configuradas sem entregá-las no prompt (o token MCP é o segredo guardado no cofre do sistema operacional — mas o README admite senhas no TOML e nos backups, então não é verdade que todas as credenciais moram no cofre); o agente recebe ferramenta estreita e policy-checked, não acesso genérico; e a autorização é por recurso, revogável, com a política revisável num lugar só em vez de duplicada em cada cliente MCP.
 
-O que falta pra virar recomendação: sair do beta, a gente testar o enforcement de verdade (preflight bloqueando o que deve bloquear, revogação cortando chamada, política read-only segurando escrita) e, pro nosso caso, SQL Server entrar na lista de bancos. Até lá, fica como estudo de arquitetura — e como lembrete de que "o agente não recebe a credencial" é uma afirmação sobre o desenho, que só vira fato depois de teste.
+O que falta pra virar recomendação: sair do beta, a gente testar o enforcement de verdade (preflight bloqueando o que deve bloquear, revogação cortando chamada, política read-only segurando escrita) e, pro nosso caso, SQL Server entrar na lista do Database MCP. Qualquer validação nossa seria só em laboratório isolado e autorizado, sem credenciais reais. Até lá, fica como estudo de arquitetura — e como lembrete de que "o agente não recebe a credencial" é uma afirmação sobre o desenho, que só vira fato depois de teste.
 
 ## Fontes
 
 - Loris Tunnel — repositório oficial (README: providers, MCP local beta, loopback, credenciais sob demanda, Free/Pro, fronteiras de export/backup, licença Apache-2.0): https://github.com/RangerWolf/loris-tunnel-app
 - Loris Tunnel — guia do MCP (beta na versão-fonte, três camadas de controle, ferramentas SSH/Database, limites do token compartilhado, `confirmed=true` sem prompt do SO, bancos suportados na versão-fonte): https://www.lorisdev.cc/mcp/
+- Loris Tunnel — guia de backup e restauração (config.toml inteiro no backup, incluindo senhas; export comum também pode conter senhas; HTTPS e criptografia no servidor, não ponta a ponta no cliente): https://www.lorisdev.cc/articles/cloud-backup-restore
+- Código-fonte conferido no commit b509b2a (release 2.4.9 com MCP local, 26/12/2026): https://github.com/RangerWolf/loris-tunnel-app/commit/b509b2a4d0cede603abce135dbedf1676cbe4f3d
 - Verificado em 01/01/2027 no repositório e no guia oficial: estado beta do MCP, escopo loopback, camadas de controle, lista de bancos sem SQL Server e limites declarados. Nenhum teste de enforcement foi feito pelo CanteroLab; nenhuma afirmação de segurança comprovada é feita neste artigo.
