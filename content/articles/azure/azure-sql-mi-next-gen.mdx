@@ -1,0 +1,52 @@
+---
+title: "Azure SQL Managed Instance: Next-gen vira padrão do General Purpose em 01/02/2027"
+description: "Standalone na Azure pública: em 01/02/2027 o Next-gen (Elastic SAN) vira padrão na API 2026-11-01+ e o Classic sai de provisioning novo em 01/02/2028. Risco: templates com isGeneralPurposeV2=false."
+date: "2027-01-01"
+category: "Azure"
+tags:
+  - Azure
+  - Azure SQL
+  - Managed Instance
+  - DBA
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+A Microsoft publicou o roteiro de migração do Azure SQL Managed Instance **General Purpose** para a plataforma **Next-gen**. Não é uma tier nova: continua sendo General Purpose na fatura e nas reservas existentes, mas troca a base de storage. O Classic guarda dados e log em Azure page blobs; o Next-gen usa **Azure Elastic SAN**, com I/O compartilhado no nível da instância — em vez de amarrado ao tamanho de cada arquivo. Quem já aumentou arquivo só para ganhar limite de I/O conhece bem o problema que isso tenta aposentar.
+
+Escopo primeiro, porque aqui ele decide tudo: a timeline vale para instâncias **standalone na Azure public cloud**. **Instance pools** continuam como estão, inclusive na API nova, e **Azure Government** mantém o comportamento atual — as datas abaixo não se aplicam lá.
+
+## A timeline
+
+- **01/02/2027:** Next-gen vira o padrão para novos deploys General Purpose usando **API 2026-11-01 ou posterior**. Nessas versões, `isGeneralPurposeV2` não seleciona mais a plataforma (exceto no upgrade explícito de um Classic existente) e não dá para criar Classic. Ainda dá para provisionar Classic com API suportada anterior a 2026-11-01.
+- **Início do rollout:** a Microsoft avisa em notificação de follow-up e passa a fazer upgrade gradual das instâncias Classic existentes, durante a manutenção regular, **dentro da maintenance window configurada** de cada instância.
+- **01/02/2028:** Classic sai de provisioning novo **em qualquer versão de API**. A compatibilidade é para *requests válidos de APIs anteriores* que criariam Classic: eles não quebram e provisionam Next-gen no lugar. Um request já rejeitado na API nova não passa a ser válido por causa dessa data.
+
+Quem já roda Classic standalone pode fazer upgrade no próprio ritmo ou esperar o rollout — sem redeploy nem mover banco na mão. É operação online, com failover planejado no fim: conexões e transações em andamento podem ser interrompidas, então a aplicação precisa reconectar e tratar erro transitório. Tempo total de upgrade não é tempo de interrupção; a maior parte é cópia em background.
+
+## O que muda no dimensionamento
+
+Segundo a fonte primária, o Next-gen suporta até **32 TB de storage** e **500 bancos por instância** (confira os limites da sua configuração). Com o rollout, entra também um novo teto anunciado: **4.096 arquivos de banco por instância**, somando todos os bancos. Não é limite já vigente em toda configuração: o Learn de limites ainda descreve 4.096 por banco (link nas Fontes). Antes do upgrade, vale inventariar com `sys.master_files`; se o total estiver perto ou acima de 4.096, a orientação é falar com o Azure Support para planejar a transição.
+
+vCores, memória, storage e IOPS passam a ser ajustáveis separadamente dentro dos limites: workload preso em I/O, sem estar preso em CPU, pode avaliar subir IOPS sem adicionar vCore de imediato. Preço base é o mesmo do General Purpose; memória ou IOPS acima do incluído são cobrados à parte.
+
+## Onde o DBA de automação tropeça
+
+O ponto mais prático do anúncio é o comportamento de `isGeneralPurposeV2` na API 2026-11-01+:
+
+- **Create novo General Purpose:** omita a propriedade. `false` não é opt-out — a Azure **rejeita** o request, porque criaria Classic.
+- **Upgrade Classic → Next-gen:** é o único update que precisa da propriedade: SKU General Purpose **e** `isGeneralPurposeV2: true`. Só `true`, sem especificar o SKU alvo, é rejeitado.
+- **Update de rotina num Classic** (licença, vCores, storage): omitir ou `false` mantém Classic. Ou seja, update comum não faz upgrade sozinho.
+- **Instância já Next-gen:** qualquer update com `false` é rejeitado — não há volta para Classic. Update rotineiro aceita `true`, mas ele é desnecessário.
+- **Business Critical → General Purpose:** cai direto em Next-gen; `true` é aceito, mas desnecessário.
+- **Business Critical (update de rotina sem mudança de SKU) e General Purpose → Business Critical:** omita a propriedade. Qualquer valor explícito, `true` ou `false`, é rejeitado nesses requests.
+
+Tradução para quem mantém template: **template que sempre envia `isGeneralPurposeV2=false` é uma bomba-relógio**. Ele ainda passa num update de rotina de Classic, mas falha no create novo na API nova, falha contra instância Next-gen e falha numa volta de Business Critical para General Purpose. PowerShell e CLI seguem a mesma regra da versão de API que chamam — não adianta procurar switch para forçar Classic sobre API nova.
+
+Checklist: procurar `isGeneralPurposeV2` nos templates, tirar a propriedade dos creates novos antes de subir a API, testar create e update separadamente, revisar a maintenance window e confirmar que a aplicação reconecta após failover.
+
+## Fontes
+
+- Microsoft Tech Community (publicado em 29/12/2026, atualizado em 30/12/2026) — Azure SQL Managed Instance: What to expect as General Purpose moves to Next-gen: https://techcommunity.microsoft.com/blog/azuresqlblog/azure-sql-managed-instance-what-to-expect-as-general-purpose-moves-to-next-gen/4586378
+- Microsoft Learn — limites de recursos do Azure SQL Managed Instance: https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/resource-limits
