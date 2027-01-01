@@ -1,0 +1,66 @@
+---
+title: "MAI Cyber 2 Flash no MDASH: defesa mais barata, não o modelo mais forte"
+description: "MAI Cyber 2 Flash chegou ao MDASH (preview, 3 regiões): 85,14% de sucesso na avaliação interna da Microsoft contra 90,70% do GPT-6 Cyber, a ~11% do custo de inferência do modelo. O ponto é economia."
+date: "2027-01-01"
+category: "IA"
+tags:
+  - IA
+  - Microsoft
+  - MAI Cyber
+  - MDASH
+  - Segurança
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Estou estudando a leva de modelos especializados da Microsoft e, em 31/12/2026, saiu mais um capítulo: o **MAI Cyber 2 Flash ficou disponível no MDASH**, a capacidade agêntica de descoberta de vulnerabilidades da Microsoft. O modelo tinha sido apresentado no Ignite 2026, e a leitura que eu faço do anúncio é simples: não é o modelo mais forte da prateleira — é a tentativa de deixar a defesa barata o suficiente para rodar em muito mais lugar.
+
+## Os números, com o escopo deles
+
+Na **avaliação interna do MDASH** — uma suíte da própria Microsoft que mede recall, ou seja, o percentual de vulnerabilidades conhecidas que o modelo consegue identificar em projetos de software complexos — o placar foi:
+
+| | MAI Cyber 2 Flash | GPT-6 Cyber |
+| --- | --- | --- |
+| Sucesso na descoberta de vulnerabilidades (recall) | 85,14% | 90,70% |
+| Custo de inferência do modelo na avaliação | ~11% do custo do GPT-6 Cyber | referência |
+
+Três ressalvas que importam mais que a manchete:
+
+1. **É avaliação interna da Microsoft**, na suíte dela, com vulnerabilidades conhecidas. Não é benchmark independente nem promessa do que você vai achar no seu código.
+2. **Os ~11% são custo de inferência do modelo rodando aquela suíte** — não é tarifa, não é preço final para o cliente e não inclui o custo total de uma varredura.
+3. Com o desconto promocional (abaixo), a própria Microsoft recalcula esse custo para **~5% do custo do modelo** na figura do anúncio. Ou seja: parte da "economia" é promoção com data para acabar.
+
+Contra o antecessor, o MAI Cyber 2 Flash ficou **cerca de 10% acima do MAI Cyber 1.1 Flash** na mesma suíte interna, segundo a Microsoft.
+
+## Onde está disponível (e onde não está)
+
+Em 31/12/2026, a disponibilidade é estreita e em **preview**:
+
+- Clientes preview do MDASH usando o perfil MAI recebem o MAI Cyber 2 Flash como **upgrade automático do MAI Cyber 1.1**, sem ação necessária, em **três regiões: Japan East, France Central e West US**. Regiões adicionais estão **planejadas para janeiro de 2027** — planejadas, não garantidas.
+- Clientes novos precisam seguir o guia de setup do MDASH no Microsoft Foundry para **solicitar acesso** e fazer o deploy. Não é "ligou, usou".
+- Clientes elegíveis do MDASH acessando pelo Microsoft Foundry têm **50% de desconto nas cobranças aplicáveis de inferência do modelo até 31/05/2027**.
+
+E o próximo passo ainda é meta: a Microsoft mira disponibilizar o modelo no **Microsoft Perception no 1º trimestre de 2027**, começando pelo Web App Pen Test Agent. Meta de trimestre não é disponibilidade — em 01/01/2027, isso não está no ar.
+
+## O pen test preliminar
+
+O anúncio traz avaliações preliminares de pen test em aplicações web, comparando com o GPT 5.5 (modelo principal do Web App Pen Test Agent em preview). Aqui a métrica muda: é **exploração verificada**, não só identificação de vulnerabilidade.
+
+- Tarefas guiadas: **60,2%** do MAI Cyber 2 Flash contra **64,9%** do GPT 5.5.
+- Tarefas white-box: **39,3%** contra **42,9%**.
+- Num benchmark white-box de **28 tarefas**, combinar as descobertas verificadas dos dois modelos subiu a cobertura de 42,9% para **53,6%** (+10,7 pontos percentuais) — o argumento multi-modelo: um acha o que o outro perde.
+- Nos cenários avaliados, o custo estimado de inferência do modelo ficou **25 a 70 vezes menor** que o do GPT 5.5, **com base em preço de lista**. A própria Microsoft avisa: custo do modelo não é custo total da varredura nem preço para o cliente.
+
+## Por que eu acho o ângulo certo
+
+O contexto que a Microsoft usa é a assimetria de custo: ela cita experimentos controlados do CyberWarBench em que o atacante open-weight de maior placar custou mediana de US$ 0,58 de inferência por execução, contra US$ 13,05 do defensor de maior placar (Claude Mythos 5.2) — cerca de 22x, **em avaliações específicas, com tarefas diferentes**, sem estabelecer uma razão universal ataque/defesa. Também cita pesquisa da Microsoft Threat Intelligence de uma campanha de cinco dias contra 25 hostnames de instituições financeiras com custo estimado de inferência de IA de ~US$ 30 no total.
+
+Minha leitura, como estudo: se descobrir vulnerabilidade com agente custa uma fração, a pergunta muda de "quais aplicações merecem teste avançado?" para "por que não testar tudo, com mais frequência?". É o mesmo raciocínio de custo que a gente aplica em banco de dados — o recurso caro você reserva, o barato você espalha. O MAI Cyber 2 Flash perde do GPT-6 Cyber no recall da suíte interna (85,14% contra 90,70%); a aposta da Microsoft é que, a ~11% do custo de inferência do modelo naquela avaliação, você roda em muito mais código e acha mais problema no total.
+
+Se isso se confirma fora da suíte interna, só o uso real vai dizer. Por enquanto é preview, em três regiões, com desconto até 31/05/2027 — e um sinal claro de para onde a economia da IA defensiva está indo.
+
+## Fontes
+
+- Microsoft Security Blog — "Changing the economics of agentic cybersecurity with MAI Cyber 2 Flash" (31/12/2026; disponibilidade no MDASH, avaliação interna 85,14% × 90,70% a ~11% do custo de inferência, ~5% com desconto promocional, regiões, desconto de 50% até 31/05/2027, meta do Perception no 1º trimestre de 2027 e avaliações preliminares de pen test): https://www.microsoft.com/en-us/security/blog/2026/12/31/changing-the-economics-of-agentic-cybersecurity-with-mai-cyber-2-flash
+- Verificado em 01/01/2027 na fonte primária acima: todos os números são da avaliação interna/preliminar da Microsoft, com os escopos descritos no texto; nenhum número é medição própria.
