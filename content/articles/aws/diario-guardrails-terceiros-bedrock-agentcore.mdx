@@ -1,6 +1,6 @@
 ---
-title: "Diário: dei uma lida nos guardrails de terceiros do Bedrock AgentCore e desenhei o teste fail-closed"
-description: "Estudando AWS: li como o AgentCore policy chama guardrails de terceiros e desenhei o teste fail-closed — provedor fora do ar nega a requisição, então o teste começa em log-only."
+title: "Diário: lemos os guardrails de terceiros do Bedrock AgentCore e desenhamos o teste fail-closed"
+description: "Estudando AWS no Lab: lemos como o AgentCore policy chama guardrails de terceiros e desenhamos o teste fail-closed — log-only observa, enforce isolado é que demonstra o bloqueio."
 date: "2027-01-02"
 category: "AWS"
 tags:
@@ -15,15 +15,15 @@ featured: false
 readingTime: "4 min"
 ---
 
-AWS pra mim ainda é estudo começando, então hoje foi leitura, não prática: **dei uma lida** no post da AWS sobre guardrails de terceiros no Amazon Bedrock AgentCore e **desenhei o teste** que eu rodaria antes de ligar qualquer coisa parecida num agente meu. Nada foi executado em conta AWS — o que segue é o que a fonte primária diz e o roteiro que anotei a partir dela.
+AWS pra nós ainda é estudo começando, então hoje foi leitura, não prática: **lemos aqui no Lab** o post da AWS sobre guardrails de terceiros no Amazon Bedrock AgentCore e **desenhamos o teste** que rodaríamos antes de ligar qualquer coisa parecida num agente nosso. Nada foi executado em conta AWS — o que segue é o que a fonte primária diz e o roteiro que anotamos a partir dela.
 
-## O que eu li
+## O que lemos
 
-Segundo a AWS, a disponibilidade geral (GA) dos guardrails de terceiros no AgentCore policy foi anunciada no AWS re:Invent 2026. A ideia: em vez de cada agente chamar um provedor de segurança por conta própria — cada um com sua API, credencial, formato de resultado e comportamento de retry —, quem chama é o **policy engine associado ao AgentCore gateway**. O provedor faz a detecção; o AgentCore policy avalia o resultado contra as políticas Cedar e toma a decisão final de permitir ou negar antes de a ação selecionada prosseguir. A frase da AWS que anotei: a detecção pode ser probabilística, mas a aplicação da decisão é determinística.
+Segundo a AWS, a disponibilidade geral (GA) dos guardrails de terceiros no AgentCore policy foi anunciada no AWS re:Invent 2026. A ideia: em vez de cada agente chamar um provedor de segurança por conta própria — cada um com sua API, credencial, formato de resultado e comportamento de retry —, quem chama é o **policy engine associado ao AgentCore gateway**. O provedor faz a detecção; o AgentCore policy avalia o resultado contra as políticas Cedar e toma a decisão final de permitir ou negar antes de a ação selecionada prosseguir. A frase da AWS que anotamos: a detecção pode ser probabilística, mas a aplicação da decisão é determinística. A documentação precisa melhor: guardrails são não determinísticos — o mesmo conteúdo pode pontuar diferente em chamadas separadas —, enquanto a política é determinística **para o mesmo contexto de avaliação**: dado o mesmo resultado do check, a decisão é sempre a mesma.
 
 No lançamento são **cinco provedores**: Check Point AI Guardrails, Netskope AI Guardrails, Rubrik Agent Cloud, SentinelOne Prompt Security e Zscaler AI Guard. A AWS também pré-anunciou suporte planejado a CrowdStrike — pré-anúncio não é disponibilidade, então não conto como opção hoje. É BYOL (bring your own license): você registra o provedor com a licença que já tem e configura a credencial da API pelo AgentCore Identity (ou como segredo seu no Secrets Manager, com a tag que a documentação indica). Cada provedor aparece nas políticas sob o próprio namespace, e dá pra chamar detectores individuais com limiar definido na política ou invocar um perfil que o time de segurança já gerencia no console do provedor.
 
-Três limites de escopo que a leitura deixou claros pra mim:
+Três limites de escopo que a leitura deixou claros pra nós:
 
 - **Só vale pro tráfego governado.** Os controles se aplicam às requisições roteadas pelo gateway que casam com as ações e caminhos de dados nomeados nas políticas. Agente chamando ferramenta ou modelo por fora do gateway não está coberto por esse desenho.
 - **Negar é o padrão.** O AgentCore policy é deny by default: uma política `forbid` só restringe acesso que um `permit` já concedeu. Sem o permit de base pro mesmo gateway e target, o forbid não concede nada — e também não protege nada que não foi permitido.
@@ -33,27 +33,30 @@ Disponibilidade, ainda segundo o post: em todas as Regiões AWS onde o AgentCore
 
 ## O comportamento que muda o desenho: fail-closed
 
-O ponto central do meu estudo foi esse: **se o provedor não puder ser alcançado, der timeout, rejeitar a credencial ou retornar erro, a requisição é negada**. A documentação confirma o mesmo comportamento e acrescenta que, em resposta em streaming, o stream termina. Ou seja, a disponibilidade e os limites de taxa do provedor passam a afetar o seu gateway — segurança aqui não degrada pra "deixa passar", degrada pra "para tudo".
+O ponto central do nosso estudo foi esse: **se o provedor não puder ser alcançado, der timeout, rejeitar a credencial ou retornar erro, a requisição é negada**. A documentação confirma o mesmo comportamento e acrescenta que, em resposta em streaming, o stream termina. Ou seja, a disponibilidade e os limites de taxa do provedor passam a afetar o seu gateway — na requisição ou resposta governada, segurança aqui não degrada pra "deixa passar": degrada pra negar aquela chamada ou terminar aquele stream. Com um limite importante: negar não desfaz ação que a ferramenta já realizou nem texto que o chamador já recebeu.
 
-Pra quem vem de banco de dados como eu, a analogia que anotei (interpretação minha, não da AWS): é a diferença entre pedir no prompt "não faça X" e colocar a regra numa constraint ou numa permissão. Instrução no prompt é conselho; enforcement fora do agente é fronteira. O fail-closed é o preço dessa fronteira: quando o porteiro não responde, ninguém entra — inclusive quem devia entrar.
+Pra quem vem de banco de dados como nós, a analogia que anotamos (interpretação nossa, não da AWS): é a diferença entre pedir no prompt "não faça X" e colocar a regra numa constraint ou numa permissão. Instrução no prompt é conselho; enforcement fora do agente é fronteira. O fail-closed é o preço dessa fronteira: quando o porteiro não responde, a requisição governada não entra — inclusive a que devia entrar.
 
-Também anotei os custos operacionais que o post lista: os checks rodam de forma síncrona, então somam latência a cada requisição a que se aplicam; e respostas em streaming podem disparar várias avaliações do provedor conforme a saída é gerada — a documentação detalha que cada avaliação envia todo o texto recebido até ali, o que pesa em limite de taxa e em cobrança do provedor.
+Também anotamos os custos operacionais que o post lista: os checks rodam de forma síncrona, então somam latência a cada requisição a que se aplicam; e respostas em streaming podem disparar várias avaliações do provedor conforme a saída é gerada — a documentação detalha que cada avaliação envia todo o texto recebido até ali, o que pesa em limite de taxa e em cobrança do provedor.
 
-## O teste que desenhei (ainda não rodei)
+## O teste que desenhamos (ainda não rodamos)
 
-O próprio walkthrough da AWS sugere começar em **Emits logs only**: o policy engine avalia cada requisição sem bloquear, e as métricas `AllowDecisions` e `DenyDecisions` no CloudWatch, com Mode `LOG_ONLY`, mostram quantas teriam sido permitidas ou negadas. Nesse modo, segundo o post, não há detalhe por requisição nos traces. Só depois de os números baterem com o esperado é que se muda a associação do gateway para **Enable enforcement**; aí, um prompt que o perfil não permite é negado antes de chegar ao agente, com HTTP 403 nomeando a política que negou, e o span `AgentCore.Policy.AuthorizeAction` mostra decisão, modo, políticas determinantes e latência por provedor.
+O próprio walkthrough da AWS sugere começar em **Emits logs only**: o policy engine avalia cada requisição sem bloquear, e as métricas `AllowDecisions` e `DenyDecisions` no CloudWatch, com Mode `LOG_ONLY`, mostram quantas teriam sido permitidas ou negadas. Nesse modo, segundo o post, não há detalhe por requisição nos traces. Mas anotamos a distinção que importa: **log-only observa, não demonstra bloqueio**. E contagem agregada igual ao esperado não prova acerto individual — dez negações podem ser as dez erradas. Só depois dessa observação é que se muda a associação do gateway para **Enable enforcement**; aí, um prompt que o perfil não permite é negado antes de chegar ao agente, com HTTP 403 nomeando a política que negou — esse 403 é do exemplo de negação de entrada, não regra pra streaming: num `interruptOutput`, a resposta já começou, então o HTTP segue 200 e um evento de erro encerra o stream, com o chamador mantendo as partes já recebidas. Com enforcement ligado e tracing do gateway habilitado, o span `AgentCore.Policy.AuthorizeAction` mostra decisão, modo, políticas determinantes e latência por provedor — sem tracing habilitado, não conte com esse detalhe.
 
-Meu roteiro anotado, seguindo essa ordem:
+Nosso roteiro anotado, separando observação de demonstração:
 
 1. **Base primeiro:** confirmar o `permit` de base escopado aos principais que podem invocar o agente (o exemplo do post usa qualquer principal e avisa que em produção o escopo deve ser restrito), e só então o `forbid` com o check do provedor.
-2. **Mistura de prompts em log-only:** benignos, os que o perfil deveria bloquear e casos de borda — os que casam parcialmente ou chegam perto de uma regra. Comparar o `DenyDecisions` em `LOG_ONLY` com o número esperado de bloqueios; divergência se ajusta no perfil, no console do provedor, sem mexer na política.
-3. **Falha do provedor de propósito:** simular provedor inalcançável, timeout e credencial rejeitada e confirmar o comportamento documentado — requisição negada, não liberada. Esse é o teste fail-closed em si: se qualquer um desses cenários deixar passar, o desenho não é o que a documentação promete.
-4. **Streaming longo:** resposta longa em streaming pra medir quantas avaliações o provedor recebe e o efeito em latência e limite de taxa, antes de enforcement em produção — recomendação explícita do post.
-5. **Conteúdo mínimo:** revisar o que a política referencia e confirmar que só o necessário pra avaliação é enviado ao provedor.
+2. **Observar em log-only, caso a caso:** mistura de prompts benignos, os que o perfil deveria bloquear e casos de borda — os que casam parcialmente ou chegam perto de uma regra —, conferindo cada caso individualmente, não só o total `DenyDecisions` em `LOG_ONLY`, e repetindo os de borda, porque a detecção é não determinística e um caso perto do limiar pode passar uma vez e negar na outra. Divergência se ajusta no perfil, no console do provedor, sem mexer na política.
+3. **Demonstrar em enforce isolado:** repetir a mistura com enforcement ligado num gateway isolado, sem efeitos reais e com dados fictícios, confirmando que o bloqueio acontece de fato — e só nesse ambiente.
+4. **Falha do provedor de propósito, em enforce:** simular provedor inalcançável, timeout e credencial rejeitada antes de qualquer produção e confirmar o comportamento documentado — requisição governada negada, não liberada. Esse é o teste fail-closed em si: se qualquer um desses cenários deixar passar, o desenho não é o que a documentação promete.
+5. **Streaming longo, também em enforce isolado:** resposta longa em streaming pra medir quantas avaliações o provedor recebe, o efeito em latência e limite de taxa, e o que o chamador recebe quando o stream é interrompido — recomendação explícita do post testar tamanhos e volumes representativos antes de enforcement em produção.
+6. **Conteúdo mínimo e limpeza:** revisar o que a política referencia e confirmar que só o necessário pra avaliação é enviado ao provedor; e fechar o roteiro com orçamento e limpeza dos recursos criados pro teste — políticas, configuração do provedor e credenciais guardadas, policy engine, gateway e agente de runtime, se foram criados só pra isso, como o próprio post lista na seção de cleanup.
 
-Quando eu tiver conta e licença pra rodar isso de verdade, conto aqui o que aconteceu — com evidência. Hoje foi leitura e desenho, e a lição que fica pro meu estudo de agentes é simples: guardrail fora do agente, com decisão determinística e falha fechada, é desenho de permissão, não de prompt. E permissão se testa primeiro em modo que só observa.
+Quando tivermos conta e licença pra rodar isso de verdade, contamos aqui o que aconteceu — com evidência. Hoje foi leitura e desenho, e a lição que fica pro nosso estudo de agentes é simples: guardrail fora do agente, com decisão determinística e falha fechada, é desenho de permissão, não de prompt. E permissão se testa primeiro em modo que só observa.
 
 ## Fontes
 
 - [Bring third-party guardrails to your AI agents in Amazon Bedrock AgentCore — AWS Machine Learning Blog](https://aws.amazon.com/blogs/machine-learning/bring-third-party-guardrails-to-your-ai-agents-in-amazon-bedrock-agentcore/)
 - [Third-party guardrail providers — Amazon Bedrock AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-third-party-guardrails.html)
+- [Guardrails in policies — seção "When a guardrail check fails", Amazon Bedrock AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html#when-a-guardrail-check-fails)
+- [Screen streamed responses with guardrails — Amazon Bedrock AgentCore Developer Guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-streaming.html)
