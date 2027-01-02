@@ -1,0 +1,80 @@
+---
+title: "Diário: lemos os builds do RDS for SQL Server — gerenciado não é patch imediato"
+description: "Estudando AWS no Lab: comparamos as datas da Microsoft e da AWS e anotamos que o build 'mais recente' do RDS pode ser o de novembro, mesmo depois do GDR de dezembro."
+date: "2027-01-02"
+category: "AWS"
+tags:
+  - AWS
+  - Amazon RDS
+  - SQL Server
+  - Patch
+  - Diário de estudos
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+AWS pra nós ainda é estudo começando, então hoje foi leitura, não prática: **lemos aqui no Lab** o anúncio da AWS sobre os builds do Amazon RDS for SQL Server, a tabela de versões suportadas do RDS e a lista oficial de builds da Microsoft, e comparamos as datas. Nada foi criado ou atualizado em conta AWS — o que segue é o que as fontes primárias dizem, conferido hoje, 02/01/2027.
+
+A pergunta que guiou a leitura: se o serviço é gerenciado, o patch da Microsoft entra assim que ela publica? A resposta curta que anotamos é **não necessariamente** — e o exemplo está nas datas.
+
+## O que a AWS anunciou em 24/12
+
+Em 24/12/2026, a AWS anunciou suporte, no RDS for SQL Server (o serviço gerenciado padrão), a estes builds da Microsoft:
+
+| SQL Server | Update | KB | Versão no RDS | Lançamento na Microsoft |
+| --- | --- | --- | --- | --- |
+| 2017 | CU31 + GDR | KB5132746 | 14.00.3570.2.v1 | 10/11/2026 |
+| 2019 | CU32 + GDR | KB5132745 | 15.00.4510.2.v1 | 10/11/2026 |
+| 2022 | CU28 | KB5125472 | 16.00.4325.4.v1 | 12/11/2026 |
+| 2025 | CU11 | KB5129223 | 17.00.5065.9.v1 | 12/11/2026 |
+
+Ou seja: entre o lançamento na Microsoft e o anúncio de suporte no RDS passaram **44 dias** (builds de 10/11) e **42 dias** (builds de 12/11). A AWS recomenda atualizar as instâncias pelo console do RDS, pelo SDK ou pela CLI — anúncio de suporte não é upgrade feito: a instância continua no build antigo até alguém aplicar a nova versão menor, manualmente ou pelo mecanismo automático descrito abaixo.
+
+## O detalhe que muda a leitura: dezembro já tinha passado
+
+O anúncio fala nos "latest" CU e GDR, mas cruzando com a lista oficial de builds da Microsoft, em 08/12/2026 — **antes** do anúncio da AWS — já existiam builds de segurança (GDR) mais novos nas quatro linhas:
+
+| SQL Server | Build mais novo na Microsoft em 08/12/2026 | KB |
+| --- | --- | --- |
+| 2017 | CU31 + GDR, 14.0.3580.5 | KB5136062 |
+| 2019 | CU32 + GDR, 15.0.4520.7 | KB5136060 |
+| 2022 | CU28 + GDR, 16.0.4335.5 | KB5133578 |
+| 2025 | CU11 + GDR, 17.0.5075.4 | KB5133577 |
+
+E na tabela de versões do RDS que lemos hoje, 02/01/2027, a versão menor mais recente suportada de cada linha continua sendo a de novembro (17.0.5065.9, 16.0.4325.4, 15.0.4510.2 e 14.0.3570.2; a tabela também lista o SQL Server 2016, SP3 GDR 13.0.6500.1, de julho de 2026, que não entrou no anúncio de 24/12). Traduzindo: **"mais recente" no anúncio é o mais recente que o RDS suporta, não o build mais novo que a Microsoft publicou.** Quem lê só a manchete do provedor gerenciado pode achar que está em dia com a Microsoft quando está um GDR atrás — pelo menos até a AWS publicar o suporte ao build seguinte, em data que o anúncio não promete.
+
+## E o RDS Custom anda em outro ritmo
+
+Dois dias antes, em 22/12/2026, o anúncio do **RDS Custom** for SQL Server trouxe só duas linhas: SQL Server 2019 CU32 + GDR (o mesmo build de novembro do RDS padrão) e SQL Server 2022 **CU27 + GDR** (KB5129300, versão 16.00.4315.2.v1) — um CU atrás do CU28 que o RDS padrão ganhou em 24/12. Não lemos isso como "o Custom não suporta as outras versões" (o anúncio só cobre o que ele anuncia), mas como mais um lembrete de que **cada variante do serviço tem seu próprio calendário de builds** e precisa ser conferida separadamente.
+
+## Como o upgrade menor funciona, segundo a documentação
+
+Da documentação de upgrades do RDS for SQL Server, anotamos:
+
+- **Upgrade menor** (um CU/GDR dentro da mesma versão maior) pode ser manual, modificando a instância, ou automático, se você habilitar o upgrade automático de versão menor.
+- Com o automático habilitado, o RDS atualiza **durante a janela de manutenção programada quando há atualizações críticas de segurança disponíveis numa versão menor mais nova** — repare no escopo: a documentação amarra o automático a atualizações críticas de segurança, não a todo CU que aparece. CU comum pode esperar você pedir.
+- **Upgrade maior** (trocar de versão do SQL Server) é sempre manual, e a AWS recomenda testar antes seguindo o guia de teste de upgrade dela.
+- Ao fazer upgrade menor ou maior, o RDS aplica automaticamente as atualizações mais recentes do sistema operacional, em Single-AZ e Multi-AZ.
+
+Juntando as peças: existem **três relógios** diferentes — o lançamento na Microsoft, o suporte no RDS e a sua janela de manutenção (ou a sua decisão manual). "Gerenciado" tira de você a execução do patch no host, não a responsabilidade de acompanhar em qual build você está.
+
+## O checklist que anotamos a partir da leitura
+
+Interpretação nossa, não da AWS — o que conferiríamos numa frota RDS de verdade:
+
+1. **Inventariar o build real de cada instância** e comparar com duas tabelas, não uma: a de versões suportadas do RDS e a lista de builds da Microsoft. A diferença entre as duas é exatamente o atraso que o anúncio não mostra.
+2. **Não ler "latest" do provedor como "em dia com o fabricante"** — conferir a data do KB por trás do build suportado.
+3. **Separar RDS padrão de RDS Custom** no inventário: calendários e builds disponíveis diferem, como o CU27 × CU28 de dezembro mostrou.
+4. **Decidir conscientemente o automático de versão menor**, sabendo que ele cobre atualizações críticas de segurança na janela de manutenção — e que CU sem esse selo depende de ação manual.
+5. **Registrar as três datas** (Microsoft, suporte no RDS, aplicação na instância) pra medir o atraso real da frota em vez de presumir que gerenciado = imediato.
+
+Quando rodarmos uma instância RDS de verdade no Lab, contamos aqui o que conferimos no console — com evidência. Hoje foi leitura e comparação de datas, e a lição que fica pro nosso estudo de AWS é a mesma de patch em servidor próprio: quem não confere o build, não sabe em que build está.
+
+## Fontes
+
+- [Amazon RDS now supports the latest Cumulative Update and GDR updates for Microsoft SQL Server — AWS What's New, 24/12/2026](https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-supports-latest-cumulative-update-gdr-microsoft-sql-server/)
+- [Amazon RDS Custom now supports the latest Cumulative Update and GDR updates for Microsoft SQL Server — AWS What's New, 22/12/2026](https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-custom-supports-latest-cumulative-update-gdr-microsoft-sql-server/)
+- [Amazon RDS for Microsoft SQL Server — tabela de versões suportadas (AWS docs)](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_SQLServer.html)
+- [Upgrades of the Microsoft SQL Server DB engine — Amazon RDS User Guide](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.SQLServer.html)
+- [Latest updates and version history for SQL Server — Microsoft Support (KB321185)](https://support.microsoft.com/help/321185)
