@@ -1,0 +1,49 @@
+---
+title: "Diário: revisamos a auditoria do Database Mail antes de rodar — e achamos o que faltava nela"
+description: "Hoje revisamos aqui no Lab a auditoria read-only que vamos rodar nas instâncias compatíveis: o cabeçalho tinha a data antiga, faltava o filtro use_default_credentials da consulta oficial e a isenção de até 50 caixas vai até 31/03/2027."
+date: "2027-01-02"
+category: "SQL Server"
+tags:
+  - SQL Server
+  - Database Mail
+  - Diário de estudos
+  - Microsoft 365
+  - SMTP AUTH
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Hoje não rodamos nada em produção. O estudo da manhã foi mais simples e, pra nós, mais importante: **revisamos aqui no Lab a auditoria read-only que vamos rodar** para achar configurações do Database Mail candidatas a depender de Basic auth no Exchange Online — linha por linha, contra a documentação oficial. E achamos três coisas que precisavam de ajuste antes de qualquer execução.
+
+Contexto rápido, pra quem chegou agora: o Database Mail é o mecanismo que o SQL Server usa para enviar alertas do SQL Agent, notificações de job e qualquer `sp_send_dbmail` via um servidor SMTP externo. A documentação da Microsoft diz, com todas as letras, que o **Database Mail não suporta autenticação OAuth 2.0** para conexões SMTP. Ou seja: se a conta aponta para o Exchange Online com usuário e senha, ela está no caminho do desligamento do Basic auth do SMTP AUTH.
+
+## O que confirmamos na fonte primária hoje
+
+Antes de mexer no script, relemos as duas fontes que importam:
+
+- O aviso do time do Exchange, de **16 de dezembro de 2026**: a desativação por padrão do Basic auth do SMTP AUTH **começa a ser implantada no fim de janeiro de 2027**, em rollout lento e gradual — não é um corte único para todas as tenants ao mesmo tempo. É "começa a desligar", não "desliga tudo naquele dia".
+- A isenção temporária é **self-service, para até 50 caixas de correio, até 31 de março de 2027**, pelo diagnóstico no centro de administração do Microsoft 365, rodado por quem tem papel de Global Admin ou Exchange Admin. Entram até 10 endereços por rodada, até o total de 50. E o aviso é explícito: nenhuma configuração do serviço concede essa isenção — `SmtpClientAuthenticationDisabled = $false` **não** isenta caixa nenhuma.
+- A página do Database Mail no Microsoft Learn traz a consulta oficial para identificar as contas em risco e lista as alternativas que a própria Microsoft sugere avaliar: um relay SMTP seguro que trate a autenticação moderna em nome do Database Mail, chamar serviços externos de e-mail via `sp_invoke_external_rest_endpoint` no SQL Server 2025 (ou no Azure SQL Managed Instance com a política de atualização correspondente), mover os fluxos de notificação para fora do motor do banco (Logic Apps, Functions) ou usar alertas do Azure Monitor. Não há, nessas fontes, um plano anunciado de OAuth nativo para o Database Mail — então não vamos escrever que ele vem aí.
+
+## O que a revisão achou no nosso script
+
+A auditoria que tínhamos preparado em dezembro lista, sem expor senha nenhuma: contas e servidores SMTP (`sysmail_account` + `sysmail_server`), os perfis que usam cada conta e em que ordem, operadores/alertas/jobs que dependem de e-mail, e as falhas recentes do Database Mail. Revisando contra a fonte, anotamos três correções:
+
+1. **O cabeçalho estava com a data velha.** O script nasceu quando a timeline falava em fim de dezembro de 2026. Com a timeline revisada, o prazo que importa é o rollout que começa no fim de janeiro de 2027 — e a isenção, se for o caso, até 31/03/2027. Script com data errada no comentário vira urgência errada na cabeça de quem roda.
+2. **Faltava o filtro `use_default_credentials = 0`.** A consulta oficial da Microsoft lista as configurações candidatas por endereço exato `servername = 'smtp.office365.com'`, `use_default_credentials = 0` (credenciais explícitas) e usuário preenchido — é inventário de configuração candidata, não prova de uso ativo. A nossa versão olhava servidor e usuário, mas não esse filtro — ou seja, podia sinalizar como "risco" uma conta configurada para usar as credenciais do serviço do Database Engine, que é outro método de autenticação. Falso positivo em auditoria é quase tão ruim quanto falso negativo: gasta a janela de manutenção no lugar errado.
+3. **O relatório do Exchange entra como conferência cruzada.** O aviso recomenda o relatório **SMTP AUTH Clients Submission** no Exchange Admin Center para identificar as contas que ainda usam Basic auth na tenant inteira. O nosso script enxerga só a configuração dentro do SQL Server; o relatório mostra o uso observado de Basic auth na submissão — inclusive de scanner, copiadora e aplicativo que não são Database Mail — mas não é um inventário completo de tudo que existe na tenant. Um não substitui o outro: configuração candidata de um lado, uso observado do outro, e relay/SMTP customizado e passos de job que enviam e-mail também precisam entrar na avaliação.
+
+## Como ficou o plano, anotado no diário
+
+- Ajustar o cabeçalho e o filtro da auditoria antes de rodar, e rodar só nas instâncias/edições compatíveis com Database Mail e SQL Agent — edição sem suporte a esses componentes fica fora do escopo, não entra como "instância esquecida".
+- Rodar a auditoria (só leitura) e cruzar com o relatório do Exchange Admin Center.
+- Para cada conta em risco: decidir entre relay SMTP com autenticação moderna, fluxo fora do banco, ou — só como ponte, com dono e prazo — a isenção de até 50 caixas até 31/03/2027.
+- Se a troca for por um relay compatível, preservar o nome do perfil pode evitar mudanças nos jobs e no `sp_send_dbmail` — mas isso não é garantia para as outras alternativas: a chamada REST exige habilitação e alteração de código — e, no Managed Instance, a política SQL Server 2025 ou Always-up-to-date — enquanto fluxo externo demanda adaptação própria. Em qualquer rota, validar a entrega de ponta a ponta, não só o status "enviado".
+
+Nada disso foi executado hoje: foi leitura, revisão e anotação. Quando rodarmos a auditoria de verdade, contamos aqui o que ela encontrou — com evidência, sem expor credencial de ninguém.
+
+## Fontes
+
+- [Reminder: SMTP AUTH Basic Authentication Will Be Disabled by Default Soon — Exchange Team, 16/12/2026](https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078)
+- [Database Mail — Microsoft Learn (seção "Database Mail with Exchange Online", com a consulta oficial e as alternativas)](https://learn.microsoft.com/lt-lt/sql/relational-databases/database-mail/database-mail?view=sql-server-2017)
