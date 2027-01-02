@@ -63,7 +63,7 @@ Juntando as peças: existem **três relógios** diferentes — o lançamento na 
 
 Interpretação nossa, não da AWS — o que conferiríamos numa frota RDS de verdade:
 
-1. **Inventariar o build real de cada instância** (edição e região incluídas) e comparar com duas tabelas, não uma: a de versões suportadas do RDS e a lista de builds da Microsoft. A diferença entre as duas é exatamente o atraso que o anúncio não mostra. Pra saber o que dá pra aplicar de fato, conferir os alvos válidos da instância (`describe-db-engine-versions` / `ValidUpgradeTarget`) e as manutenções pendentes, em vez de presumir pelo anúncio.
+1. **Inventariar o build real de cada instância** (edição e região incluídas) e comparar com duas tabelas, não uma: a de versões suportadas do RDS e a lista de builds da Microsoft. A comparação mostra a defasagem entre os catálogos, não o atraso real de aplicação na instância. Pra saber o que dá pra aplicar de fato, conferir os alvos válidos da instância (`describe-db-engine-versions` / `ValidUpgradeTarget`) e as manutenções pendentes, em vez de presumir pelo anúncio.
 2. **Não ler "latest" do provedor como "em dia com o fabricante"** — conferir a data do KB por trás do build suportado.
 3. **Separar RDS padrão de RDS Custom** no inventário: calendários e builds disponíveis diferem, como o CU27 × CU28 de dezembro mostrou.
 4. **Decidir conscientemente o automático de versão menor** (no RDS padrão), sabendo que ele cobre atualizações críticas de segurança na janela de manutenção, que CU sem esse selo depende de ação manual — e que upgrade obrigatório por correção crítica ou depreciação pode vir mesmo com o automático desligado, então janela de manutenção bem escolhida importa nos dois cenários. No Custom, o caminho é o processo RPEV/CEV dele, sem esse automático.
@@ -77,6 +77,8 @@ Quando rodarmos uma instância RDS de verdade no Lab, contamos aqui o que confer
 - [Amazon RDS Custom now supports the latest Cumulative Update and GDR updates for Microsoft SQL Server — AWS What's New, 22/12/2026](https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-rds-custom-supports-latest-cumulative-update-gdr-microsoft-sql-server/)
 - [Amazon RDS for Microsoft SQL Server — tabela de versões suportadas (AWS docs)](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_SQLServer.html)
 - [Upgrades of the Microsoft SQL Server DB engine — Amazon RDS User Guide](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.SQLServer.html)
+- [CreateDBInstance — Amazon RDS API Reference](https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_CreateDBInstance.html)
+- [Upgrading a DB instance engine version — Amazon RDS User Guide](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_UpgradeDBInstance.Upgrading.html)
 - [Version policy for Amazon RDS for Microsoft SQL Server — AWS docs](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/SQLServer.Concepts.General.VersionPolicy.html)
 - [Upgrading an Amazon RDS Custom for SQL Server DB instance — AWS docs](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/custom-upgrading-sqlserver.html)
 - [Latest updates and version history for SQL Server — Microsoft Support (KB321185)](https://support.microsoft.com/help/321185)
