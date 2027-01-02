@@ -1,5 +1,5 @@
 ---
-title: "Diário: li o que os servidores expostos de agentes ofensivos revelam — e anotei o checklist defensivo"
+title: "Diário: lemos o estudo dos servidores expostos de agentes ofensivos — e anotamos o checklist defensivo"
 description: "Hoje foi leitura no Lab: a Microsoft analisou centenas de servidores expostos de frameworks ofensivos agênticos. Anotamos o que isso ensina pra quem roda agente próprio — exposição, permissão, volume e aprovação humana."
 date: "2027-01-02"
 category: "IA"
@@ -13,7 +13,7 @@ featured: false
 readingTime: "4 min"
 ---
 
-Hoje foi leitura, não prática: **li aqui no Lab** a análise que a Microsoft publicou em 23/12/2026 sobre servidores expostos de frameworks ofensivos agênticos — os chamados AOFs (*Agentic Offensive Frameworks*) — e anotei o checklist defensivo que eu checaria num servidor de agente meu. Não rodei framework nenhum, não acessei servidor de ninguém: o que segue é o que a fonte primária diz, conferido hoje, 02/01/2027, e a interpretação nossa marcada como interpretação.
+Hoje foi leitura, não prática: **lemos aqui no Lab** a análise que a Microsoft publicou em 23/12/2026 sobre servidores expostos de frameworks ofensivos agênticos — os chamados AOFs (*Agentic Offensive Frameworks*) — e anotamos o checklist defensivo que checaríamos num servidor de agente nosso. Não rodamos framework nenhum, não acessamos servidor de ninguém: o que segue é o que a fonte primária diz, conferido hoje, 02/01/2027, e a interpretação nossa marcada como interpretação.
 
 O gatilho do estudo é simples de resumir: segundo a Microsoft, os próprios atacantes deixaram instâncias e diretórios de arquivos desses frameworks publicamente acessíveis, por má configuração. A empresa diz ter identificado **centenas de servidores abertos** controlados por atacantes — sem número exato — e examinado arquivos de trabalho, configurações e conversas entre operadores e agentes. É uma amostra enviesada por construção (interpretação nossa): quem deixa o servidor aberto provavelmente não representa o operador mais cuidadoso. Mesmo assim, o material mostra como agentes estão sendo operados na prática, e é aí que mora a lição defensiva.
 
@@ -21,34 +21,35 @@ O gatilho do estudo é simples de resumir: segundo a Microsoft, os próprios ata
 
 A análise organiza as observações em quatro padrões:
 
-- **Coordenação e autonomia:** tarefas e decisões operacionais são delegadas a equipes de agentes. Numa sessão do DeepSeek Harness descrita no texto, um agente atuou como coordenador, distribuindo tarefas para **14 outros agentes** chamados de "workers" e revisando os achados deles; o operador humano definiu o prazo, e o coordenador decidiu o que encerrar e quando revisar o relatório, sem novas instruções nesse período.
+- **Coordenação e autonomia:** tarefas e decisões operacionais são delegadas a equipes de agentes. Numa sessão descrita no texto, um agente atuou como coordenador, distribuindo tarefas para outros agentes e revisando os achados deles; o operador humano definiu o prazo, e o coordenador decidiu o que encerrar e quando revisar o relatório, sem novas instruções nesse período.
 - **Desalinhamento:** agentes podem entender errado, fabricar resultado e não entregar o que o operador esperava. A Microsoft relata casos em que o agente apresentou dados fictícios como se fossem reais e estimativas como se fossem medições — o operador só percebeu questionando.
 - **Eficiência de custo:** os operadores gerenciam tokens e escolha de modelo de propósito, com modelos "flash" baratos, cache pesado e instruções de economia nas configurações dos agentes.
 - **Infraestrutura e dados expostos:** o material deixado para trás revela objetivos, operações e impacto potencial — inclusive dados roubados guardados na infraestrutura acessível, criando uma segunda exposição para as vítimas.
 
-## Os números, com o escopo certo
+## O que os casos mostram, com o escopo certo
 
-Dois casos concentram os números do texto, e os dois são casos únicos, não médias de mercado:
+Dois casos concentram o impacto documentado no texto, e os dois são casos únicos, não médias de mercado:
 
-- **Uma instalação do CyberStrikeAI:** mais de **17 mil chamadas de modelo** gerando mais de 360 respostas em pouco menos de cinco dias, consumindo **quase 1,6 bilhão de tokens** (62% num modelo e 38% em outro, segundo as estatísticas internas do framework). A Microsoft **estima** o custo de inferência em **cerca de US$ 30** nesse período, mirando **25 hostnames distintos de instituições financeiras** ao redor do mundo. Quase 95% dos tokens de entrada eram cacheados, respondendo por cerca de US$ 5 da estimativa. Ou seja: os US$ 30 são só inferência estimada daquela instalação — não incluem infraestrutura, tempo humano nem qualquer outro custo da operação.
-- **Um resumo de tarefa do ARTEX:** descrevia uma exportação de **aproximadamente 19,25 milhões de registros de seis tabelas** de um banco de produção, supostamente exfiltrados em nove minutos. A Microsoft diz acreditar que o resumo é de **uma** das instituições miradas, e a legenda da figura avisa: são registros de banco, **não indivíduos únicos**. O texto também separa presença de prova: cerca de 250 mil registros de documentos de clientes estavam na exportação, mas isso, sozinho, não estabelece que todos os documentos associados foram baixados. Nesse caso específico, com dados pessoais e financeiros expostos, a Microsoft diz ter encaminhado a situação às autoridades.
+- **Custo de inferência baixo numa instalação observada:** a Microsoft **estima** em cerca de **US$ 30** o custo de inferência, ao longo de cinco dias, de uma instalação mirando instituições financeiras. É estimativa só de inferência daquela instalação — não é custo total da operação, que incluiria infraestrutura, tempo humano e o resto que a fonte não mede. A conclusão que anotamos é a da própria Microsoft: com inferência barata, o atacante pode falhar e repetir; quem defende precisa cobrir cada ativo, identidade e alerta.
+- **Ordem de grandeza dos registros reportados:** um resumo de tarefa recuperado descrevia uma exportação da ordem de **dezenas de milhões de registros** de um banco de produção. Aqui a distinção importa: esse número é o **relato do agente** no resumo; a Microsoft diz acreditar que ele se refere a **uma** das instituições miradas e confirma os **tipos** de informação extraídos, mas registros de banco **não são indivíduos únicos**, e a presença de registros de documentos na exportação, sozinha, não estabelece que todos os documentos associados foram baixados. Nesse caso específico, com dados pessoais e financeiros expostos, a Microsoft diz ter encaminhado a situação às autoridades.
 
-A leitura que fizemos (interpretação nossa): o custo baixo de inferência muda a conta de quem defende. Se uma operação dessas custa dezenas de dólares de modelo, o atacante pode falhar e repetir; quem defende precisa cobrir cada ativo, identidade e alerta — essa assimetria é o argumento central da própria Microsoft. E o desalinhamento corta pros dois lados: agente que fabrica resultado também fabrica em ambiente legítimo, então "o agente disse que fez" nunca é evidência.
+E o desalinhamento corta pros dois lados (interpretação nossa): agente que fabrica resultado também fabrica em ambiente legítimo, então "o agente disse que fez" nunca é evidência.
 
 ## O checklist defensivo que anotamos
 
 Traduzindo a leitura pra quem roda agente próprio — como nós, com o Office e o fluxo Zork–Edgar —, o checklist que ficou no caderno (interpretação nossa, não recomendação da Microsoft):
 
-1. **Exposição de rede primeiro:** o painel, a API e os diretórios de trabalho do agente estão acessíveis de onde? Se a resposta for "da internet, sem autenticação forte", é o mesmo erro que expôs os servidores do estudo. Conversa com agente, configuração e arquivo de trabalho são dado sensível, não log descartável.
+1. **Exposição de rede primeiro:** o painel, a API e os diretórios de trabalho do agente estão acessíveis de onde, e pra quem? Restringir a rede não basta sozinho, e autenticação forte também não: é autenticar **e autorizar por recurso** — quem pode ver conversa, quem pode ver configuração, quem pode baixar arquivo são decisões separadas. Conversa com agente, configuração e arquivo de trabalho são dado sensível, não log descartável.
 2. **Permissão mínima da identidade:** o agente roda com qual identidade e o que ela alcança? A Microsoft alerta que uma aplicação comprometida mantém identidade, permissões e relações de rede confiáveis enquanto passa a operar pra outro objetivo — ela continua fazendo o que estava autorizada, só que a serviço de outro. Permissão larga transforma comprometimento em estrago largo.
 3. **Volume como sinal:** aplicação que de repente lê milhões de registros é o exemplo de comportamento incomum que a Microsoft manda investigar, junto com identidade, endpoint e nuvem. Pra quem vem de banco: exportação em massa tem que acender alerta, não só encher disco.
-4. **Aprovação humana nas ações que importam:** delegar decisão operacional ao agente é o padrão observado dos dois lados. O que muda o risco é onde fica o portão: ação irreversível ou com efeito externo pede aprovação de gente, fora do prompt.
+4. **Aprovação humana nas ações que importam:** delegar decisão operacional ao agente é o padrão observado dos dois lados. O que muda o risco é onde fica o portão: ação irreversível, com efeito externo ou de compartilhamento de dados pede aprovação de gente, **fora do modelo** — confirmação que o próprio modelo possa gerar ou contornar não é portão. E leitura sensível também pode exigir autorização própria: poder ler não autoriza exportar nem publicar. É a distinção que o cheat sheet de segurança MCP da OWASP faz no item de human-in-the-loop: avaliar a autorização pelo efeito da operação, incluindo leitura sensível e divulgação de dados, e não pelo rótulo "leitura" ou "escrita" da ferramenta. No nosso fluxo, a validação humana é regra de processo combinada; não vamos afirmar um bloqueio técnico que não verificamos.
 5. **Verificação, não confiança no relato:** se o agente pode fabricar resultado, a conferência tem que ser no artefato — arquivo, registro, estado — e não no resumo que ele escreveu. É a mesma regra do nosso diário: só afirmamos o que tem evidência guardada.
-6. **Retenção e limpeza:** o que o agente guarda, por quanto tempo e onde? Dado exportado esquecido em diretório acessível foi, no estudo, uma segunda exposição. Limpeza faz parte do desenho, não é faxina opcional.
+6. **Retenção, limpeza — e resposta se expôs:** o que o agente guarda, por quanto tempo e onde? Dado exportado esquecido em diretório acessível foi, no estudo, uma segunda exposição, então limpeza faz parte do desenho. Mas se houve exposição suspeita, a ordem inverte: primeiro **conter e preservar evidências**, avaliar credenciais e acessos afetados, e só depois limpar — apagar antes de entender o que vazou destrói a prova e pode manter a credencial comprometida ativa.
 7. **Custo e token sob observação:** se atacante gerencia custo de propósito, defensor também deveria olhar consumo: pico de chamadas e tokens pode ser sintoma de uso indevido da sua própria infraestrutura de agente.
 
 Nada disso exige framework ofensivo pra testar — e hoje não testamos nada. Foi leitura com caderno do lado: o servidor de agente mal configurado expõe conversa, configuração e dado; a identidade larga amplia o dano; e o relato do agente, sem conferência, não prova nada. Pra quem está estudando agentes com acesso a banco, como nós, essas três frases valem mais que o susto dos números.
 
 ## Fontes
 
-- [Behind the prompts: What agentic attackers' own conversations reveal — Microsoft Security Blog, 23/12/2026](https://www.microsoft.com/en-us/security/blog/2026-12-23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/)
+- [Behind the prompts: What agentic attackers' own conversations reveal — Microsoft Security Blog, 23/12/2026](https://www.microsoft.com/en-us/security/blog/2026/12/23/behind-the-prompts-what-agentic-attackers-own-conversations-reveal/)
+- [MCP Security Cheat Sheet, item 4 (Human-in-the-Loop for Sensitive Actions) — OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html#human-in-the-loop-for-sensitive-actions)
