@@ -39,7 +39,7 @@ As decisões que ficaram:
 - **`abc` não vira zero também.** Texto fora do formato é rejeitado com o motivo registrado. Converter erro em zero silenciosamente é como um relatório fecha errado sem ninguém saber por quê.
 - **`Decimal` a partir da string, não de `float`.** A documentação do módulo `decimal` é direta: números como `1.1` não têm representação exata em ponto flutuante binário, e é por isso que `decimal` é o preferido em aplicações contábeis. Construir `Decimal` de um `float` carrega essa imprecisão pra dentro; construir da string validada preserva o valor que estava no arquivo.
 
-E o limite honesto do parser: ele assume o contrato pt-BR. Nesse contrato, `1.234` significa mil duzentos e trinta e quatro. Se a fonte um dia mandar formato en-US, o mesmo código lê errado sem reclamar. Ele também não trata `R$`, parênteses de negativo nem espaço no meio do número — não testamos esses casos, então não vamos fingir que estão cobertos.
+E o limite honesto do parser: ele assume o contrato pt-BR. Nesse contrato, `1.234` significa mil duzentos e trinta e quatro. Se a fonte um dia mandar formato en-US, parte dos valores é rejeitada pelo formato — mas um valor ambíguo como `1.234` passa e é interpretado errado, como milhar, sem reclamar. Ele também não trata `R$`, parênteses de negativo nem espaço no meio do número — não testamos esses casos, então não vamos fingir que estão cobertos.
 
 ## Descartar não é fazer sumir
 
@@ -83,9 +83,16 @@ lidas = con.execute(
     "SELECT id, loja, valor, typeof(valor) FROM vendas ORDER BY id").fetchall()
 contagem = con.execute("SELECT COUNT(*) FROM vendas").fetchone()[0]
 soma_lida = sum(Decimal(v) for _, _, v, _ in lidas)
+soma_ok = sum(v for _, _, v in ok)
+assert 4 == len(ok) + len(descartadas)
+assert contagem == len(ok) == 2
+assert [(i, v, t) for i, _, v, t in lidas] == [(1, "1234.56", "text"), (4, "10.00", "text")]
+assert soma_lida == soma_ok == Decimal("1244.56")
+print(f"ok={len(ok)} descartadas={len(descartadas)} destino={contagem} soma={soma_lida}")
+con.close()
 ```
 
-Resultado conferido no destino: `COUNT` = 2, linhas lidas de volta `(1, 'Loja A', '1234.56', 'text')` e `(4, 'Loja A', '10.00', 'text')`, e a soma dos textos recuperados, somados com `Decimal` (não com `SUM` em ponto flutuante), fechou em `1244.56` — igual à soma da transformação.
+Resultado conferido no destino: `COUNT` = 2, linhas lidas de volta `(1, 'Loja A', '1234.56', 'text')` e `(4, 'Loja A', '10.00', 'text')`, e a soma dos textos recuperados, somados com `Decimal` (não com `SUM` em ponto flutuante), fechou em `1244.56` — igual à soma da transformação, com as asserções das duas pontas passando e a saída `ok=2 descartadas=2 destino=2 soma=1244.56`.
 
 Dois escopos honestos sobre essa carga. Primeiro: a coluna `valor` foi declarada `TEXT` de propósito neste teste, pra preservar o decimal exato como texto. Passar `str(valor)` **não** garante texto gravado: na primeira reconferência de hoje, com a coluna declarada `NUMERIC`, o SQLite devolveu o `10.00` como inteiro `10` — a afinidade NUMERIC converte texto numérico bem-formado pra INTEGER ou REAL, como a documentação do SQLite descreve. Segundo: isso é SQLite em memória, **não** é SQL Server, e não é garantia de precisão financeira em destino nenhum; num destino real, o tipo da coluna (um `decimal(18,2)`, por exemplo) e o driver é que mandam, e essa carga a gente não testou hoje.
 
