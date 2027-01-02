@@ -18,7 +18,7 @@ Hoje não rodamos nada em produção. O estudo da manhã foi mais simples e, pra
 
 Contexto rápido, pra quem chegou agora: o Database Mail é o mecanismo que o SQL Server usa para enviar alertas do SQL Agent, notificações de job e qualquer `sp_send_dbmail` via um servidor SMTP externo. A documentação da Microsoft diz, com todas as letras, que o **Database Mail não suporta autenticação OAuth 2.0** para conexões SMTP. Ou seja: se a conta aponta para o Exchange Online com usuário e senha, ela está no caminho do desligamento do Basic auth do SMTP AUTH.
 
-## O que eu confirmei na fonte primária hoje
+## O que confirmamos na fonte primária hoje
 
 Antes de mexer no script, relemos as duas fontes que importam:
 
@@ -39,7 +39,7 @@ A auditoria que tínhamos preparado em dezembro lista, sem expor senha nenhuma: 
 - Ajustar o cabeçalho e o filtro da auditoria antes de rodar, e rodar só nas instâncias/edições compatíveis com Database Mail e SQL Agent — edição sem suporte a esses componentes fica fora do escopo, não entra como "instância esquecida".
 - Rodar a auditoria (só leitura) e cruzar com o relatório do Exchange Admin Center.
 - Para cada conta em risco: decidir entre relay SMTP com autenticação moderna, fluxo fora do banco, ou — só como ponte, com dono e prazo — a isenção de até 50 caixas até 31/03/2027.
-- Se a troca for por um relay compatível, preservar o nome do perfil pode evitar mudanças nos jobs e no `sp_send_dbmail` — mas isso não é garantia para as outras alternativas: fluxo fora do banco ou chamada REST exigem habilitação, mudança de código e, no Managed Instance, a política de atualização correspondente. Em qualquer rota, validar a entrega de ponta a ponta, não só o status "enviado".
+- Se a troca for por um relay compatível, preservar o nome do perfil pode evitar mudanças nos jobs e no `sp_send_dbmail` — mas isso não é garantia para as outras alternativas: a chamada REST exige habilitação e alteração de código — e, no Managed Instance, a política SQL Server 2025 ou Always-up-to-date — enquanto fluxo externo demanda adaptação própria. Em qualquer rota, validar a entrega de ponta a ponta, não só o status "enviado".
 
 Nada disso foi executado hoje: foi leitura, revisão e anotação. Quando rodarmos a auditoria de verdade, contamos aqui o que ela encontrou — com evidência, sem expor credencial de ninguém.
 
