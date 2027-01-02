@@ -12,10 +12,10 @@ tags:
 published: true
 updated: "2027-01-02"
 featured: false
-readingTime: "5 min"
+readingTime: "7 min"
 ---
 
-> **Atualização 02/01/2027:** revisão pontual — SQL Express não tem Database Mail nem SQL Agent; audite só edições compatíveis. No teste de migração, confirme `sent_account_id` da conta nova e o recebimento antes de retirar a rota antiga.
+> **Atualização 02/01/2027:** revisão pontual — SQL Express não tem Database Mail nem SQL Agent; audite só edições compatíveis. Teste primeiro num perfil isolado só com a conta nova; depois, na mudança controlada do perfil real, confirme `sent_account_id` do `mailitem_id` exato e o recebimento antes de retirar a rota antiga.
 >
 > **Atualização 19/12/2026:** a Microsoft revisou a timeline depois da publicação original. O desligamento começa no fim de janeiro de 2027, em rollout gradual, com isenção self-service para até 50 caixas até 31/03/2027. O restante — como checar e trocar a rota — continua valendo.
 
@@ -56,7 +56,7 @@ FROM msdb.dbo.sysmail_event_log
 ORDER BY log_date DESC;
 ```
 
-Se nenhuma conta aponta para o `smtp.office365.com` com Basic auth, esse problema não é o seu — pode fechar o artigo. Se aponta, vale mapear também tudo que usa a mesma conta: operadores e alertas do SQL Agent, notificações de job, tarefas "Notify Operator" de maintenance plans e qualquer procedure que chame `sp_send_dbmail`. Tudo isso passa pelo mesmo perfil do Database Mail.
+Se nenhuma conta aponta para o `smtp.office365.com` com Basic auth, você só eliminou a candidata direta: isso não elimina relay, SMTP customizado ou outro caminho que ainda dependa da caixa ou da rota antiga. Confira esses caminhos também. Se aponta, vale mapear tudo que usa a mesma conta: operadores e alertas do SQL Agent, notificações de job, tarefas "Notify Operator" de maintenance plans e qualquer procedure que chame `sp_send_dbmail`. Tudo isso passa pelo mesmo perfil do Database Mail.
 
 E não esqueça as instâncias esquecidas em edições compatíveis. SQL Express não tem Database Mail nem SQL Agent, então não entra nessa auditoria; se uma aplicação em Express manda e-mail, é por outro mecanismo, que precisa ser avaliado separadamente. A consulta acima lista configurações candidatas, não prova uso ativo: confirme endereço, credenciais e uso real em jobs, alertas e procedures.
 
@@ -75,10 +75,14 @@ Para a maioria dos ambientes de um só tenant, onde os alertas vão só para gen
 
 ## A troca sem tocar em nada que já funciona
 
-A boa notícia: se você mantiver o **nome do perfil** e trocar só a conta por trás dele, SQL Agent, maintenance plans e todos os `sp_send_dbmail` continuam funcionando sem nenhuma edição. O passo a passo, em T-SQL:
+Se você mantiver o **nome do perfil** e trocar só a conta por trás dele, SQL Agent, maintenance plans e os `sp_send_dbmail` que já usam esse perfil não precisam ser editados. Mas a troca precisa ser feita em etapas separadas: primeiro um teste isolado, depois a mudança controlada no perfil real e só no fim a limpeza. Não rode tudo como um bloco único.
+
+### Etapa 1 — conta nova e perfil de teste isolado
+
+Este primeiro bloco só cria a conta nova e um perfil de teste com ela como **única conta**. Ele não adiciona nada ao `DBA Alerts` e não desvincula a conta antiga:
 
 ```sql
--- 1. nova conta (sem @username = anônima; com @username/@password para HVE ou provedor)
+-- nova conta (sem @username = anônima; com @username/@password para HVE ou provedor)
 EXEC msdb.dbo.sysmail_add_account_sp
      @account_name    = N'M365 connector',
      @email_address   = N'[email protected]',
@@ -87,14 +91,56 @@ EXEC msdb.dbo.sysmail_add_account_sp
      @port            = 25,
      @enable_ssl      = 1;
 
--- 2. colocar a conta nova em primeiro no perfil que o SQL Agent já usa
-EXEC msdb.dbo.sysmail_add_profileaccount_sp
-     @profile_name = N'DBA Alerts', @account_name = N'M365 connector', @sequence_number = 1;
+-- perfil isolado: a conta nova é a única dele
+EXEC msdb.dbo.sysmail_add_profile_sp
+     @profile_name = N'DBA Alerts - teste rota nova',
+     @description  = N'Teste isolado da nova rota do Database Mail';
 
--- 3. depois de testar, desvincular a conta antiga de Basic auth
+EXEC msdb.dbo.sysmail_add_profileaccount_sp
+     @profile_name    = N'DBA Alerts - teste rota nova',
+     @account_name    = N'M365 connector',
+     @sequence_number = 1;
+```
+
+Faça o primeiro envio pelo perfil de teste, como no plano abaixo. Só avance se o `sent_account_id` do `mailitem_id` exato for o da conta nova e a mensagem chegar.
+
+### Etapa 2 — mudança controlada no perfil real
+
+Com o teste isolado aprovado, confira as sequências atuais do perfil real e anote os valores originais para o plano de retorno. As contas precisam ficar com **sequências distintas**: se duas contas tiverem o mesmo número, o Database Mail não garante qual delas será usada em cada mensagem.
+
+O exemplo abaixo supõe que a conta antiga (`Office365`) estava na sequência 1: primeiro ela vai para a 2, abrindo espaço, e só então a conta nova entra na 1. Se as suas sequências forem outras, adapte os números mantendo a nova antes da antiga e todos distintos:
+
+```sql
+-- confira e anote as sequências originais antes de mudar
+EXEC msdb.dbo.sysmail_help_profileaccount_sp
+     @profile_name = N'DBA Alerts';
+
+-- exemplo: antiga estava na sequência 1, vai para a 2 (fallback temporário)
+EXEC msdb.dbo.sysmail_update_profileaccount_sp
+     @profile_name    = N'DBA Alerts',
+     @account_name    = N'Office365',
+     @sequence_number = 2;
+
+-- conta nova entra na frente, com sequência distinta da antiga
+EXEC msdb.dbo.sysmail_add_profileaccount_sp
+     @profile_name    = N'DBA Alerts',
+     @account_name    = N'M365 connector',
+     @sequence_number = 1;
+```
+
+Plano de retorno, se algo falhar: desvincular a conta nova do `DBA Alerts` e restaurar a sequência original anotada da conta antiga. A conta antiga continua vinculada como fallback durante esta etapa — é justamente por isso que o teste no perfil real precisa confirmar o `sent_account_id`, e não só a chegada da mensagem.
+
+### Etapa 3 — limpeza, só depois de validar
+
+A desvinculação da conta antiga é um bloco separado, executado somente depois de validar `sent_account_id`, recebimento e os testes de job/alerta do plano abaixo:
+
+```sql
+-- limpeza: só depois de todas as validações
 EXEC msdb.dbo.sysmail_delete_profileaccount_sp
      @profile_name = N'DBA Alerts', @account_name = N'Office365';
 ```
+
+Desativar o SMTP AUTH da caixa antiga e rotacionar a senha dela também não é automático: antes, confira outras dependências da mesma caixa — outros perfis e instâncias, aplicações, copiadoras e qualquer relay que ainda autentique com ela.
 
 Dois detalhes que derrubam a troca mesmo com a rota certa:
 
@@ -103,25 +149,26 @@ Dois detalhes que derrubam a troca mesmo com a rota certa:
 
 ## Plano de teste antes do prazo
 
-1. Antes de mexer no perfil de produção, crie um perfil de teste só com a conta nova e envie por ele. Depois, no perfil real, confirme em `sysmail_allitems` que `sent_account_id` é a conta nova — uma mensagem pode chegar pela conta antiga e dar falso OK para retirar o fallback:
+1. **Teste isolado primeiro.** Envie pelo perfil de teste da etapa 1 — é ele que vai também neste primeiro `sp_send_dbmail`, não o perfil real:
 
 ```sql
 DECLARE @mailitem_id int;
-EXEC msdb.dbo.sp_send_dbmail @profile_name = N'DBA Alerts',
-     @recipients = N'[email protected]', @subject = N'Database Mail test', @body = N'test',
+EXEC msdb.dbo.sp_send_dbmail @profile_name = N'DBA Alerts - teste rota nova',
+     @recipients = N'[email protected]', @subject = N'Database Mail test - rota nova', @body = N'test',
      @mailitem_id = @mailitem_id OUTPUT;
 
--- sent sozinho não prova a rota nova: sent_account_id precisa ser o ID da conta nova
+-- confirme o item exato: sent_account_id precisa ser o ID da conta nova
 -- (compare com sysmail_help_account_sp) e a chegada na caixa precisa ser confirmada
 SELECT mailitem_id, sent_account_id, sent_status, sent_date
 FROM msdb.dbo.sysmail_allitems
 WHERE mailitem_id = @mailitem_id;  -- se unsent/retrying, reconsulte o mesmo id, sem reenviar
 ```
 
-2. Teste o caminho do operador, que é o que o SQL Agent usa: `EXEC msdb.dbo.sp_notify_operator @profile_name = N'DBA Alerts', @name = N'DBA Team', @subject = N'Operator test', @body = N'test';`
-3. Force uma falha real num job de teste com a notificação de falha ligada e confirme que o e-mail chega.
-4. Se a rota permite destinatário externo, envie para fora também e confira o rastreamento no Exchange admin center.
-5. Só depois de validar `sent_account_id`, recebimento e jobs/alertas de ponta a ponta: remova a conta antiga, desabilite o SMTP AUTH na caixa de correio que ela usava e troque a senha dela.
+2. **Depois da etapa 2, teste o perfil real.** Repita o envio com `@profile_name = N'DBA Alerts'` e confirme, para esse novo `mailitem_id` exato, o `sent_account_id` esperado e o recebimento. Com a antiga ainda como fallback, uma mensagem pode chegar pela conta antiga e dar falso OK para retirar a rota velha — `sent` e a chegada, sozinhos, não provam a rota nova.
+3. Teste o caminho do operador, que é o que o SQL Agent usa: `EXEC msdb.dbo.sp_notify_operator @profile_name = N'DBA Alerts', @name = N'DBA Team', @subject = N'Operator test', @body = N'test';` Localize em `sysmail_allitems` o item gerado por esse teste e confirme o `sent_account_id` esperado, além do recebimento.
+4. Force uma falha real num job de teste com a notificação de falha ligada. Do mesmo jeito, identifique o `mailitem_id` gerado, confirme o `sent_account_id` esperado e que o e-mail chega.
+5. Se a rota permite destinatário externo, envie para fora também e confira o rastreamento no Exchange admin center.
+6. Só depois de validar `sent_account_id`, recebimento e jobs/alertas de ponta a ponta, rode o bloco de limpeza da etapa 3. Desativar o SMTP AUTH e rotacionar a senha da caixa antiga depende de conferir as outras dependências dela, como dito lá.
 
 ## Fechamento
 
@@ -131,7 +178,9 @@ Se você usa Database Mail com Microsoft 365, vale rodar a checagem agora, escol
 
 ## Fontes
 
-- Microsoft Learn — Database Mail (não disponível no SQL Server Express) e `sysmail_allitems` (`sent_account_id` identifica a conta usada): https://learn.microsoft.com/en-us/sql/relational-databases/database-mail/database-mail-general-troubleshooting?view=sql-server-ver17
+- Microsoft Learn — matriz de edições do SQL Server 2025 (Database Mail e SQL Server Agent: não no Express): https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2025
+- Microsoft Learn — `sysmail_allitems` (`sent_account_id` identifica a conta usada para enviar): https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sysmail-allitems-transact-sql?view=sql-server-ver17
+- Microsoft Learn — `sysmail_add_profileaccount_sp` e `sysmail_update_profileaccount_sp` (ordem das contas no perfil, fallback e sequências iguais sem garantia de qual conta é usada): https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sysmail-add-profileaccount-sp-transact-sql?view=sql-server-ver17 e https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sysmail-update-profileaccount-sp-transact-sql?view=sql-server-ver17
 
 - Microsoft Tech Community (Exchange Team) — "Updated Exchange Online SMTP AUTH Basic Authentication Deprecation Timeline", 27 jan. 2026: https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835
 - Microsoft Learn — "How to set up a multifunction device or application to send email using Microsoft 365" (conector, HVE e relay): https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365
