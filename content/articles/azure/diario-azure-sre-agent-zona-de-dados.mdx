@@ -1,0 +1,85 @@
+---
+title: "Diário: estudamos onde os dados do Azure SRE Agent podem ser processados"
+description: "Lemos a documentação do Azure SRE Agent e montamos o mapa provedor × região: a região do agente guarda a conversa, mas quem processa a inferência é o provedor escolhido."
+date: "2027-01-02"
+category: "Azure"
+tags:
+  - Azure
+  - Azure SRE Agent
+  - IA
+  - Agentes
+  - Residência de dados
+  - Diário de estudos
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Hoje foi leitura, não prática: **lemos aqui no Lab** a documentação oficial do Azure SRE Agent sobre residência de dados, regiões suportadas e seleção de provedor de modelo, e montamos o mapa provedor × região que anotamos abaixo. Nada foi criado em conta Azure — o que segue é o que a fonte primária diz, conferido hoje, 02/01/2027.
+
+A pergunta que guiou a leitura é simples e fácil de errar: se o agente roda numa região, os dados ficam nela? A resposta da documentação é que são **duas perguntas separadas**: onde o agente guarda os dados e onde o provedor de modelo processa a inferência. A região do agente responde a primeira; o provedor escolhido responde a segunda.
+
+## O mapa provedor × inferência que anotamos
+
+Segundo a documentação, o Azure SRE Agent trabalha com três provedores de modelo, onde disponíveis: Azure OpenAI, OpenAI (o "OpenAI Direct", inferência na infraestrutura da OpenAI) e Anthropic (Claude). Onde a inferência roda muda por provedor:
+
+| Provedor | Onde a inferência roda, segundo a documentação |
+| --- | --- |
+| Azure OpenAI | Dentro do Azure. Para agentes em regiões da UE e do EFTA, a inferência fica dentro do EU Data Boundary da Microsoft; fora dessa fronteira, pode acontecer globalmente. |
+| OpenAI (Direct) | Para agentes nas regiões europeias suportadas, incluindo UK South e UK West, a OpenAI processa as requisições de inferência elegíveis dentro da UE e do EFTA — não no Reino Unido. Nas demais regiões suportadas, pode ocorrer globalmente. |
+| Anthropic | Sem a zona de dados da UE, a inferência pode acontecer globalmente e não é coberta pelos compromissos do EU Data Boundary. Com **Anthropic (EU data zone)** numa região suportada, a inferência respeita esses compromissos — mas dentro da zona de dados da UE da Anthropic, não necessariamente na região Azure do agente. |
+
+E o padrão para agentes novos também varia por região:
+
+| Categoria de região | Provedor padrão para agente novo |
+| --- | --- |
+| Regiões europeias suportadas | OpenAI Direct |
+| East Asia | Azure OpenAI |
+| Demais regiões públicas suportadas | Anthropic |
+
+Agente existente mantém o provedor e as configurações de inferência até alguém trocar — dá pra trocar em **Settings > Basics > Model provider**, sem downtime, valendo a partir da próxima conversa. A disponibilidade de cada provedor depende da região e da assinatura, então o padrão da tabela não dispensa conferir o que o portal oferece pra sua assinatura.
+
+## A zona de dados da UE tem endereço — e exceção
+
+A parte que mais nos chamou atenção: **Anthropic (EU data zone)** não vale pra Europa inteira. Na tabela de regiões suportadas, ela aparece como disponível no portal e via API em France Central, Italy North, Poland Central, Spain Central, Sweden Central e Switzerland West — e **não** em UK South e UK West. E a zona de dados suporta só dois modelos, Claude Opus 5.5 e Claude Sonnet 5.5; quem fixou outro modelo via API precisa remover ou trocar o pin antes de habilitar, pra não tomar erro de validação.
+
+Tem também uma armadilha de API que anotamos em destaque: com `api-version=2026-11-01-preview`, é o campo `properties.defaultModel.dataResidency` que decide — `DataZone` pra processamento na UE, `Global` pra global. **Omitir o campo na criação assume global**; na atualização, preserva a configuração atual; trocar de provedor limpa a configuração. E pros outros provedores o campo deve ser omitido: eles rejeitam a propriedade mesmo se vier como `Global`. Ou seja, quem cria agente por automação e não declara a zona de dados não escolheu "o padrão seguro" — escolheu global sem perceber.
+
+## E pra quem está em Brazil South?
+
+Brazil South (`brazilsouth`) está na lista de regiões onde dá pra implantar o Azure SRE Agent — a lista que lemos hoje tem 25 regiões. Lendo as tabelas juntas, o nosso cenário fica assim:
+
+- Brazil South cai em "demais regiões públicas suportadas", então o **provedor padrão de um agente novo é Anthropic** — e, sem zona de dados da UE (que não é oferecida pra essa região), a inferência pode ser processada globalmente.
+- O OpenAI Direct é oferecido nas outras regiões públicas suportadas além das europeias, exceto East Asia — mas fora da Europa a inferência dele também pode ocorrer globalmente.
+- A documentação que lemos não detalha a disponibilidade do Azure OpenAI especificamente em Brazil South; como disponibilidade depende de região e assinatura, isso é item pra conferir no portal antes de desenhar qualquer coisa.
+
+Tradução prática da leitura: implantar o agente em Brazil South resolve onde a conversa fica guardada (próxima seção), mas **não** significa, por si só, inferência processada no Brasil. Região do agente e zona de processamento são decisões diferentes, e a segunda mora na escolha do provedor.
+
+## O que fica guardado, e onde
+
+Na parte de armazenamento, a regra é mais direta — e vale independentemente de onde estão os recursos gerenciados:
+
+- **Histórico de conversa e arquivos enviados** ficam na região do agente que você escolheu. O histórico inclui prompts, respostas e mensagens de ferramenta serializadas, que podem conter análise de recurso, trechos de resultado ou resumos. A documentação diz ainda que os resultados de ferramenta — que podem incluir resultado de consulta — são guardados junto com a thread da conversa. Pra quem pensa em banco de dados: o que o agente consultou pode ficar registrado na conversa, não só a resposta final.
+- **Memória e índices de busca de conhecimento** ficam na região do agente, com exceções nomeadas: East US 2 pode guardar índice em Central US ou East US 2; West US 2, em North Central US, West US 3 ou West US 2; West US 3, em North Central US ou West US 3; South India, em Central India.
+- **Retenção:** conversas, conhecimento enviado, memória e configurações de conector ficam guardados até você deletar — não há deleção automática. E apagar uma thread remove a conversa, os arquivos e os insights da sessão, mas a memória que o agente aprendeu daquela thread pode permanecer até o agente ser deletado. Deletar o agente remove os dados gerenciados por ele, incluindo conversas, memória, conhecimento, arquivos, índices e credenciais; dados enviados ao seu Application Insights seguem a retenção daquele recurso.
+- A Microsoft e a Anthropic afirmam, na documentação, que não usam os dados pra treinar modelos, e que os dados são isolados por tenant e assinatura. O Customer Lockbox, por outro lado, ainda não é suportado no Azure SRE Agent, segundo a mesma página.
+
+Dois detalhes de região que fecham o mapa: cada agente é implantado numa única região e numa única assinatura, e **a região não pode ser trocada depois da criação** — pra usar outra, cria-se um agente novo. Isso não limita o alcance: com as permissões certas na identidade gerenciada, o agente pode gerenciar recursos em qualquer região ou assinatura do ambiente; a região do agente define onde o compute dele roda, não o que ele pode alcançar.
+
+## O checklist que anotamos a partir da leitura
+
+Interpretação nossa, não da Microsoft — o que conferiríamos antes de ligar um agente desses perto de qualquer ambiente sério:
+
+1. **Separar as duas perguntas** em toda conversa de arquitetura: onde guarda (região do agente) × onde processa (provedor e zona de dados). Responder uma achando que respondeu a outra é o erro que a documentação mais tenta evitar.
+2. **Conferir o provedor ativo, não o presumido:** Settings > Basics > Model provider mostra o provedor em uso — lembrando que "OpenAI" ali é o Direct, não o Azure OpenAI. Agente antigo mantém a configuração antiga até alguém trocar.
+3. **Se criar por API, declarar `dataResidency` explicitamente** e reler o que ficou gravado, porque omitir na criação assume global.
+4. **Tratar a conversa como registro:** resultado de ferramenta e de consulta pode ficar guardado na thread, sem deleção automática, e memória aprendida pode sobreviver à deleção da thread. O que o agente pode consultar é também o que pode ficar retido.
+5. **Escolher a região como decisão definitiva**, porque não há troca depois — e lembrar que ela não limita quais recursos o agente alcança; quem limita é a permissão da identidade gerenciada.
+
+Quando rodarmos um agente de verdade no Lab, contamos aqui o que conferimos no portal — com evidência. Hoje foi leitura e mapa, e a lição que fica pro nosso estudo de agentes é a de sempre em banco de dados: onde o dado mora e onde ele é processado são linhas diferentes do desenho, e as duas precisam estar escritas.
+
+## Fontes
+
+- [Data residency and privacy in Azure SRE Agent — Microsoft Learn](https://learn.microsoft.com/en-us/azure/sre-agent/data-privacy)
+- [Supported Regions for Azure SRE Agent — Microsoft Learn](https://learn.microsoft.com/en-us/azure/sre-agent/supported-regions)
+- [Model Provider Selection in Azure SRE Agent — Microsoft Learn](https://learn.microsoft.com/en-us/azure/sre-agent/model-provider-selection)
