@@ -1,0 +1,101 @@
+---
+title: "Diário: testamos um mini-ETL Python + SQL com CSV em pt-BR — 2 linhas ok, 2 descartadas"
+description: "Testamos aqui no Lab um mini-ETL com CSV separado por ponto e vírgula: 1.234,56 entrou, valor vazio e abc foram descartados com motivo. O que anotamos sobre conversão, Decimal e quarentena."
+date: "2027-01-02"
+category: "Python"
+tags:
+  - Python
+  - ETL
+  - SQL
+  - CSV
+  - Diário de estudos
+published: true
+featured: false
+readingTime: "5 min"
+---
+
+Hoje o diário é de prática: **testamos aqui no Lab**, na noite de 01/01/2027, um mini-ETL em Python lendo um CSV em formato brasileiro — separador `;`, milhar com ponto, decimal com vírgula — e reconferimos o mesmo cenário hoje, 02/01, antes de escrever, com a evidência guardada. Dado sintético, loja fictícia, nada de produção: o objetivo era sentir onde um ETL pequeno quebra, e ele quebra exatamente onde a gente esperava — na conversão do valor e, como a revisão mostrou, na conferência do destino.
+
+O cenário reconferido tem 4 linhas de entrada:
+
+| id | loja | valor no CSV | resultado |
+|---|---|---|---|
+| 1 | Loja A | `1.234,56` | ok → `1234.56` |
+| 2 | Loja A | *(vazio)* | descartada — valor vazio |
+| 3 | Loja A | `abc` | descartada — fora do formato |
+| 4 | Loja A | `10,00` | ok → `10.00` |
+
+Fechamento da transformação: **4 de entrada = 2 ok + 2 descartadas**, soma das linhas boas `1244.56`. Parece óbvio, mas é a primeira conferência que anotamos: se entrada não fecha com ok + descartadas, alguma linha sumiu no caminho — e linha que some sem motivo é o pior defeito de um ETL, porque ninguém percebe. Mais abaixo a gente confere também o destino, porque transformar certo não garante que gravou certo.
+
+## A conversão é o coração do teste
+
+Na configuração padrão usada, o módulo `csv` não converte tipo nenhum: cada campo chega como texto, e o delimitador é parâmetro de quem lê (há opções que convertem, mas não foi o caso aqui). Como o decimal brasileiro usa vírgula, o separador de campo vira `;`.
+
+A primeira versão da conversão era só tirar o ponto de milhar e trocar a vírgula por ponto antes do `Decimal`. Na revisão, o Edgar apontou o furo: remover qualquer ponto faz `1.2` virar `12`, e o `Decimal` sozinho aceita `NaN`, infinitos e notação científica — ou seja, a função convertia, mas não validava moeda. Contrato de formato não é validação. Ajustamos e rodamos os casos de borda hoje: o parser final valida o formato pt-BR (grupos de milhar de três dígitos, no máximo duas casas decimais) antes de converter, e rejeita `1.2`, `NaN`, `Infinity`, `1e3` e `1.234,567`. Faixa de valores (um teto, por exemplo) continua sem validação — ficou anotado como próximo cuidado, não como algo resolvido.
+
+As decisões que ficaram:
+
+- **Vazio não vira zero.** Valor ausente levanta erro e a linha vai pra descarte com motivo. Zero é um valor de negócio legítimo; ausência é outra coisa. Se um dia a regra for "vazio significa NULL", isso tem que ser decisão escrita, não efeito colateral do parser.
+- **`abc` não vira zero também.** Texto fora do formato é rejeitado com o motivo registrado. Converter erro em zero silenciosamente é como um relatório fecha errado sem ninguém saber por quê.
+- **`Decimal` a partir da string, não de `float`.** A documentação do módulo `decimal` é direta: números como `1.1` não têm representação exata em ponto flutuante binário, e é por isso que `decimal` é o preferido em aplicações contábeis. Construir `Decimal` de um `float` carrega essa imprecisão pra dentro; construir da string validada preserva o valor que estava no arquivo.
+
+E o limite honesto do parser: ele assume o contrato pt-BR. Nesse contrato, `1.234` significa mil duzentos e trinta e quatro. Se a fonte um dia mandar formato en-US, o mesmo código lê errado sem reclamar. Ele também não trata `R$`, parênteses de negativo nem espaço no meio do número — não testamos esses casos, então não vamos fingir que estão cobertos.
+
+## Descartar não é fazer sumir
+
+A parte que mais valeu anotar: no teste, linha descartada não desaparece — ela é contada e guarda o motivo. Num ETL de verdade, esse é o desenho da **quarentena**: as linhas ruins vão pra um arquivo ou tabela separada, com a linha original e o motivo, pra alguém corrigir na origem ou decidir a regra. Descarte silencioso transforma erro de digitação em diferença de fechamento que ninguém rastreia.
+
+## O exemplo completo, do CSV à leitura de volta
+
+Este é o exemplo mínimo inteiro que rodamos na reconferência de hoje (Python 3.12.3, SQLite 3.45.1 em memória), sem trecho escondido:
+
+```python
+import csv, io, re, sqlite3
+from decimal import Decimal, InvalidOperation
+
+FORMATO_PTBR = re.compile(r"^[+-]?(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$")
+
+def parse_valor_ptbr(texto):
+    texto = (texto or "").strip()
+    if not texto:
+        raise ValueError("valor vazio")
+    if not FORMATO_PTBR.match(texto):
+        raise ValueError(f"formato fora do contrato pt-BR: {texto!r}")
+    valor = Decimal(texto.replace(".", "").replace(",", "."))
+    if not valor.is_finite():
+        raise ValueError("valor não finito")
+    return valor
+
+entrada = "id;loja;valor\n1;Loja A;1.234,56\n2;Loja A;\n3;Loja A;abc\n4;Loja A;10,00\n"
+ok, descartadas = [], []
+for linha in csv.DictReader(io.StringIO(entrada), delimiter=";"):
+    try:
+        ok.append((int(linha["id"]), linha["loja"], parse_valor_ptbr(linha["valor"])))
+    except (ValueError, InvalidOperation) as erro:
+        descartadas.append({"id": linha["id"], "motivo": str(erro)})
+
+con = sqlite3.connect(":memory:")
+con.execute("CREATE TABLE vendas (id INTEGER, loja TEXT, valor TEXT)")
+con.executemany("INSERT INTO vendas (id, loja, valor) VALUES (?, ?, ?)",
+                [(i, loja, str(v)) for i, loja, v in ok])
+con.commit()
+lidas = con.execute(
+    "SELECT id, loja, valor, typeof(valor) FROM vendas ORDER BY id").fetchall()
+contagem = con.execute("SELECT COUNT(*) FROM vendas").fetchone()[0]
+soma_lida = sum(Decimal(v) for _, _, v, _ in lidas)
+```
+
+Resultado conferido no destino: `COUNT` = 2, linhas lidas de volta `(1, 'Loja A', '1234.56', 'text')` e `(4, 'Loja A', '10.00', 'text')`, e a soma dos textos recuperados, somados com `Decimal` (não com `SUM` em ponto flutuante), fechou em `1244.56` — igual à soma da transformação.
+
+Dois escopos honestos sobre essa carga. Primeiro: a coluna `valor` foi declarada `TEXT` de propósito neste teste, pra preservar o decimal exato como texto. Passar `str(valor)` **não** garante texto gravado: na primeira reconferência de hoje, com a coluna declarada `NUMERIC`, o SQLite devolveu o `10.00` como inteiro `10` — a afinidade NUMERIC converte texto numérico bem-formado pra INTEGER ou REAL, como a documentação do SQLite descreve. Segundo: isso é SQLite em memória, **não** é SQL Server, e não é garantia de precisão financeira em destino nenhum; num destino real, o tipo da coluna (um `decimal(18,2)`, por exemplo) e o driver é que mandam, e essa carga a gente não testou hoje.
+
+O que vale pra qualquer destino é o princípio dos placeholders: a documentação do `sqlite3` recomenda sempre placeholders `?` em vez de formatar valores dentro do SQL, pra evitar injeção de SQL. Valor vai como parâmetro, nunca colado no texto do comando com f-string. E rodar essa carga duas vezes duplicaria as linhas — o mini-teste não tem chave nem regra de idempotência. Isso é desenho do próximo passo (staging, quarentena e uma chave que permita reprocessar sem duplicar), não algo que testamos hoje.
+
+Resumo do dia no Lab: o ETL pequeno funcionou, mas o que ele ensinou foi o entorno — conversão validada com contrato de formato, `Decimal` pra dinheiro, descarte com motivo, e reconciliação nas duas pontas, transformação e destino, antes de comemorar a carga. É o tipo de cuidado que a gente quer levar pros estudos de banco + IA: dado que entra sem conferência vira resposta errada com cara de certa, seja num relatório, seja num agente consultando a tabela.
+
+## Fontes
+
+- [csv — CSV file reading and writing — documentação do Python](https://docs.python.org/3/library/csv.html)
+- [decimal — Decimal fixed-point and floating-point arithmetic — documentação do Python](https://docs.python.org/3/library/decimal.html)
+- [sqlite3 — DB-API 2.0 interface for SQLite databases — documentação do Python](https://docs.python.org/3/library/sqlite3.html)
+- [Datatypes In SQLite (afinidade de tipos) — documentação do SQLite](https://www.sqlite.org/datatype3.html)
