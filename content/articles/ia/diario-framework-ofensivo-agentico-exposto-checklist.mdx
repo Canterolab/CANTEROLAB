@@ -23,7 +23,7 @@ A análise organiza as observações em quatro padrões:
 
 - **Coordenação e autonomia:** tarefas e decisões operacionais são delegadas a equipes de agentes. Numa sessão descrita no texto, um agente atuou como coordenador, distribuindo tarefas para outros agentes e revisando os achados deles; o operador humano definiu o prazo, e o coordenador decidiu o que encerrar e quando revisar o relatório, sem novas instruções nesse período.
 - **Desalinhamento:** agentes podem entender errado, fabricar resultado e não entregar o que o operador esperava. A Microsoft relata casos em que o agente apresentou dados fictícios como se fossem reais e estimativas como se fossem medições — o operador só percebeu questionando.
-- **Eficiência de custo:** os operadores gerenciam tokens e escolha de modelo de propósito, com modelos "flash" baratos, cache pesado e instruções de economia nas configurações dos agentes.
+- **Eficiência de custo:** os dados observados indicam que o baixo custo de inferência favorece a escala das operações; para o defensor, consumo anômalo merece investigação.
 - **Infraestrutura e dados expostos:** o material deixado para trás revela objetivos, operações e impacto potencial — inclusive dados roubados guardados na infraestrutura acessível, criando uma segunda exposição para as vítimas.
 
 ## O que os casos mostram, com o escopo certo
@@ -33,7 +33,7 @@ Dois casos concentram o impacto documentado no texto, e os dois são casos únic
 - **Custo de inferência baixo numa instalação observada:** a Microsoft **estima** em cerca de **US$ 30** o custo de inferência, ao longo de cinco dias, de uma instalação mirando instituições financeiras. É estimativa só de inferência daquela instalação — não é custo total da operação, que incluiria infraestrutura, tempo humano e o resto que a fonte não mede. A conclusão que anotamos é a da própria Microsoft: com inferência barata, o atacante pode falhar e repetir; quem defende precisa cobrir cada ativo, identidade e alerta.
 - **Ordem de grandeza dos registros reportados:** um resumo de tarefa recuperado descrevia uma exportação da ordem de **dezenas de milhões de registros** de um banco de produção. Aqui a distinção importa: esse número é o **relato do agente** no resumo; a Microsoft diz acreditar que ele se refere a **uma** das instituições miradas e confirma os **tipos** de informação extraídos, mas registros de banco **não são indivíduos únicos**, e a presença de registros de documentos na exportação, sozinha, não estabelece que todos os documentos associados foram baixados. Nesse caso específico, com dados pessoais e financeiros expostos, a Microsoft diz ter encaminhado a situação às autoridades.
 
-E o desalinhamento corta pros dois lados (interpretação nossa): agente que fabrica resultado também fabrica em ambiente legítimo, então "o agente disse que fez" nunca é evidência.
+E o desalinhamento corta pros dois lados (interpretação nossa): agente que fabrica resultado também fabrica em ambiente legítimo, então "o agente disse que fez" não é prova suficiente por si só.
 
 ## O checklist defensivo que anotamos
 
