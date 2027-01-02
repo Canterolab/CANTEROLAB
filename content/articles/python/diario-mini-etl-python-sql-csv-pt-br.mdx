@@ -1,0 +1,77 @@
+---
+title: "Diário: testamos um mini-ETL Python + SQL com CSV em pt-BR — 2 linhas ok, 2 descartadas"
+description: "Testamos aqui no Lab um mini-ETL com CSV separado por ponto e vírgula: 1.234,56 entrou, valor vazio e abc foram descartados com motivo. O que anotamos sobre conversão, Decimal e quarentena."
+date: "2027-01-02"
+category: "Python"
+tags:
+  - Python
+  - ETL
+  - SQL
+  - CSV
+  - Diário de estudos
+published: true
+featured: false
+readingTime: "4 min"
+---
+
+Hoje o diário é de prática: **testamos aqui no Lab**, na noite de 01/01/2027, um mini-ETL em Python lendo um CSV em formato brasileiro — separador `;`, milhar com ponto, decimal com vírgula — e reconferimos o mesmo cenário hoje, 02/01, antes de escrever, com a evidência guardada. Dado sintético, loja fictícia, nada de produção: o objetivo era sentir onde um ETL pequeno quebra, e ele quebra exatamente onde a gente esperava — na conversão do valor.
+
+O cenário reconferido tem 4 linhas de entrada:
+
+| id | loja | valor no CSV | resultado |
+|---|---|---|---|
+| 1 | Loja A | `1.234,56` | ok → `1234.56` |
+| 2 | Loja A | *(vazio)* | descartada — valor vazio |
+| 3 | Loja A | `abc` | descartada — não é número |
+| 4 | Loja A | `10,00` | ok → `10.00` |
+
+Fechamento da conta: **4 de entrada = 2 ok + 2 descartadas**, e a soma das linhas boas deu `1244.56`. Parece óbvio, mas é a primeira conferência que anotamos: se entrada não fecha com ok + descartadas, alguma linha sumiu no caminho — e linha que some sem motivo é o pior defeito de um ETL, porque ninguém percebe.
+
+## A conversão é o coração do teste
+
+O módulo `csv` da biblioteca padrão não converte tipo nenhum sozinho: cada campo chega como texto, e o delimitador é parâmetro de quem lê. Como o decimal brasileiro usa vírgula, o separador de campo vira `;`. A conversão do valor, no teste, é uma função pequena e explícita:
+
+```python
+from decimal import Decimal, InvalidOperation
+
+def parse_valor_ptbr(texto):
+    texto = (texto or "").strip()
+    if not texto:
+        raise ValueError("valor vazio")
+    return Decimal(texto.replace(".", "").replace(",", "."))
+```
+
+Três decisões moram nessas quatro linhas:
+
+- **Vazio não vira zero.** Valor ausente levanta erro e a linha vai pra descarte com motivo. Zero é um valor de negócio legítimo; ausência é outra coisa. Se um dia a regra for "vazio significa NULL", isso tem que ser decisão escrita, não efeito colateral do parser.
+- **`abc` não vira zero também.** O `Decimal` levanta `InvalidOperation` pra texto que não é número, e a linha é descartada com o motivo registrado. Converter erro em zero silenciosamente é como um relatório fecha errado sem ninguém saber por quê.
+- **`Decimal` a partir da string, não de `float`.** A documentação do módulo `decimal` é direta: números como `1.1` não têm representação exata em ponto flutuante binário, e é por isso que `decimal` é o preferido em aplicações contábeis. Construir `Decimal` de um `float` carrega essa imprecisão pra dentro; construir da string normalizada preserva o valor que estava no arquivo.
+
+E o limite honesto do parser: ele assume o contrato pt-BR (ponto é milhar, vírgula é decimal). Nesse contrato, `1.234` significa mil duzentos e trinta e quatro. Se a fonte um dia mandar formato en-US, o mesmo código lê errado sem reclamar. Ele também não trata `R$`, parênteses de negativo nem espaço no meio do número — não testamos esses casos, então não vamos fingir que estão cobertos. Parser pequeno só é seguro com o formato de entrada combinado e conferido.
+
+## Descartar não é fazer sumir
+
+A parte que mais valeu anotar: no teste, linha descartada não desaparece — ela é contada e guarda o motivo (`valor vazio`, `InvalidOperation`). Num ETL de verdade, esse é o desenho da **quarentena**: as linhas ruins vão pra um arquivo ou tabela separada, com a linha original e o motivo, pra alguém corrigir na origem ou decidir a regra. Descarte silencioso transforma erro de digitação em diferença de fechamento que ninguém rastreia.
+
+A reconciliação mínima que ficou no caderno: contar entrada, ok e descartadas; somar o valor das linhas boas; e só considerar a carga boa se as três contagens fecharem. No nosso teste de 4 linhas isso é trivial — a graça é o hábito nascer no teste pequeno, antes do arquivo de verdade chegar.
+
+## A carga: parâmetro, nunca texto montado
+
+Na reconferência de hoje, fechamos o ciclo inserindo as 2 linhas boas num SQLite em memória, com `executemany` e placeholders `?`:
+
+```python
+con.executemany(
+    "INSERT INTO vendas VALUES (?, ?, ?)",
+    [(id_, loja, str(valor)) for id_, loja, valor in linhas_ok],
+)
+```
+
+A documentação do `sqlite3` recomenda sempre placeholders em vez de formatar valores dentro do SQL, pra evitar injeção de SQL — e o mesmo princípio vale pra qualquer destino: valor vai como parâmetro, nunca colado no texto do comando com f-string. Dois escopos honestos aqui: a carga testada foi SQLite em memória (passando o valor como texto), **não** foi SQL Server; e rodar a carga duas vezes duplicaria as linhas, porque esse mini-teste não tem chave nem regra de idempotência. Isso é desenho do próximo passo — staging, quarentena e uma chave que permita reprocessar sem duplicar —, não algo que testamos hoje.
+
+Resumo do dia no Lab: o ETL pequeno funcionou, mas o que ele ensinou foi o entorno — conversão explícita com contrato de formato, `Decimal` pra dinheiro, descarte com motivo e reconciliação antes de comemorar a carga. É o tipo de cuidado que a gente quer levar pros estudos de banco + IA: dado que entra sem conferência vira resposta errada com cara de certa, seja num relatório, seja num agente consultando a tabela.
+
+## Fontes
+
+- [csv — CSV file reading and writing — documentação do Python](https://docs.python.org/3/library/csv.html)
+- [decimal — Decimal fixed-point and floating-point arithmetic — documentação do Python](https://docs.python.org/3/library/decimal.html)
+- [sqlite3 — DB-API 2.0 interface for SQLite databases — documentação do Python](https://docs.python.org/3/library/sqlite3.html)
